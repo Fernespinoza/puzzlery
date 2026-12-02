@@ -980,10 +980,10 @@
          buttons are grid items of the screen grid), the input pad
          is a 3-column grid, the preset / mode rows, hint and status
          span the bar and wrap inside it, and Undo / Redo are pinned
-         side by side in row 18 — the bottom of the bar, level with
-         the bottom of the board (the board spans rows 4–17 with the
-         description collapsed, 5–18 with it expanded; row 18 is its
-         last row or the row right under it). The session bar (mode,
+         side by side at the bottom of the bar — fixed to the
+         viewport bottom over the bar's two tracks, so they stay
+         visible even when the bar's content runs long and scrolls.
+         The session bar (mode,
          timer, best) sits in the board track UNDER the board, so
          the timer reads at the bottom-right of the board pane, as
          in the app. Placement is order-driven — grid auto-placement
@@ -1021,12 +1021,17 @@
           order: -10;
         }
         .gamescreen > .boardwrap { width: 100%; }
-        /* The board is capped by the viewport height (chrome above
-           and the session bar below accounted for) as well as by
-           its track, so the whole board fits in one view. */
-        .gamescreen > .twrap { width: min(100%, calc(100dvh - 270px)); }
+        /* Fallback board caps (the scripts refine these inline per
+           game, multiplying the height budget by the board's own
+           aspect ratio so wide boards — 20x15 Map — can grow to
+           fill the pane's width, and square boards fill its
+           height): the board is capped by the viewport height
+           (chrome above and the session bar below accounted for)
+           as well as by its track, so the whole board fits in one
+           view, and it still shrinks freely when space is tight. */
+        .gamescreen > .twrap { width: min(100%, calc(100dvh - 250px)); }
         .gamescreen > #x-boardwrap { width: auto; }
-        #board { width: min(100%, calc(100dvh - 270px)); margin: 0 auto; }
+        #board { width: min(100%, calc(100dvh - 250px)); margin: 0 auto; }
         /* Session bar under the board: mode label at the left of
            the board pane, timer + best at its bottom-right. */
         .gamescreen > #sessionbar,
@@ -1043,13 +1048,31 @@
           margin: 0 0 4px 10px; text-align: center;
         }
         /* Undo / Redo: pinned side by side at the bottom of the
-           bar (row 18 — see the block comment). */
+           bar, always visible without scrolling the bar. They are
+           fixed to the viewport's bottom-right, aligned over the
+           bar's two tracks (the app is centered with a 1240px max
+           width, so the right offset adds half the leftover
+           viewport width back in), with the rest of the bar's
+           content scrolling underneath them if it ever runs long.
+           The grid placement stays as the no-fixed fallback. */
         .gamescreen > .controls > #undo,
         .gamescreen > .controls > #g-undo,
-        .gamescreen > .controls > #x-undo { grid-column: 2; grid-row: 18; }
+        .gamescreen > .controls > #x-undo {
+          grid-column: 2; grid-row: 18;
+          position: fixed; z-index: 8; bottom: 14px;
+          width: 150px; min-width: 0; margin: 0;
+          right: calc(max(0px, (100vw - 1240px) / 2) + 172px);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
         .gamescreen > .controls > #redo,
         .gamescreen > .controls > #g-redo,
-        .gamescreen > .controls > #x-redo { grid-column: 3; grid-row: 18; }
+        .gamescreen > .controls > #x-redo {
+          grid-column: 3; grid-row: 18;
+          position: fixed; z-index: 8; bottom: 14px;
+          width: 150px; min-width: 0; margin: 0;
+          right: calc(max(0px, (100vw - 1240px) / 2) + 12px);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
         /* Bar items spanning both tracks: the input pad, the
            preset / mode rows, the keyboard hint and the status
            line — all wrap inside the bar's width. */
@@ -1072,7 +1095,7 @@
         .gamescreen > #g-pad { grid-template-columns: repeat(3, 1fr) !important; }
         .gamescreen > #status,
         .gamescreen > #g-status,
-        .gamescreen > #x-status { overflow-wrap: break-word; }
+        .gamescreen > #x-status { overflow-wrap: break-word; margin-bottom: 64px; }
         /* The raw seed / game-ID lines stay off the game screen in
            this layout. */
         .gamescreen > #seedid,
@@ -2546,6 +2569,15 @@ else if (typeof define === 'function' && define['amd'])
     boardEl.innerHTML = '';
     boardEl.style.gridTemplateColumns = 'repeat(' + cr + ', 1fr)';
     boardEl.setAttribute('aria-label', 'Solo board, ' + cr + ' by ' + cr);
+    /* Wide-landscape sizing: the square board fills the pane —
+     * its side is the pane width or the available height
+     * (viewport minus header rows and session bar), whichever
+     * is smaller; it still shrinks when space is tight. */
+    if (window.matchMedia('(orientation: landscape) and (min-width: 1024px)').matches) {
+      boardEl.style.width = 'min(100%, ' + Math.max(140, window.innerHeight - 250) + 'px)';
+    } else {
+      boardEl.style.width = '';
+    }
     cells = [];
     for (let y = 0; y < cr; y++) for (let x = 0; x < cr; x++) {
       const b = document.createElement('button');
@@ -4004,6 +4036,21 @@ else if (typeof define === 'function' && define['amd'])
   function buildBoard(w, h) {
     boardEl.innerHTML = '';
     boardEl.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
+    /* Wide-landscape sizing: fill the board pane — width is the
+     * pane width or the available height (viewport minus the
+     * header rows and session bar) times the board's aspect
+     * ratio, whichever is smaller, so a wide board like 20x15
+     * Map grows to the pane instead of floating small in it,
+     * and the board still shrinks when space is tight. */
+    const wrapEl = view.querySelector('.twrap');
+    if (wrapEl) {
+      if (window.matchMedia('(orientation: landscape) and (min-width: 1024px)').matches) {
+        const availH = Math.max(140, window.innerHeight - 250);
+        wrapEl.style.width = 'min(100%, ' + Math.round(availH * w / h) + 'px)';
+      } else {
+        wrapEl.style.width = '';
+      }
+    }
     cells = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const b = document.createElement('button');
@@ -5380,7 +5427,7 @@ else if (typeof define === 'function' && define['amd'])
        * viewport height (minus the header rows and the session bar
        * below the board, matching the CSS cap on the other boards)
        * so the whole board fits in one view beside the bar. */
-      var availH = Math.max(140, window.innerHeight - 270);
+      var availH = Math.max(140, window.innerHeight - 250);
       wrap.style.width = 'min(100%, ' + Math.round(availH * s.w / s.h) + 'px)';
     } else {
       wrap.style.width = (s.h > s.w ? 'min(94vw, 400px)' : 'min(94vw, 580px)');
