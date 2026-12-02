@@ -594,6 +594,63 @@
       #g-minescount { font-weight: 600; }
       .game-head { display: flex; align-items: center; gap: 8px; width: 100%; }
       .game-head .icon-btn { margin-left: auto; }
+      /* Title row: game name plus the Daily tag when the board on
+         screen is a daily board (the daily context lives here now,
+         not down by the controls). */
+      .g-titlerow { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .dailytag {
+        background: var(--accent-soft); color: var(--accent);
+        border: 1px solid var(--accent); border-radius: 999px;
+        padding: 2px 10px; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+      }
+      /* Collapsible description: a slim header row (toggle + the
+         strategy-guide button, which stays visible either way) and
+         the how-to text under it, hidden when collapsed. */
+      .descbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; }
+      .desc-toggle {
+        font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--accent);
+        background: none; border: none; cursor: pointer; padding: 8px 6px;
+        min-height: 40px; display: inline-flex; align-items: center; gap: 6px;
+      }
+      .desc-chev { display: inline-block; font-size: 0.8rem; transition: transform 0.15s ease; }
+      .desc-toggle[aria-expanded="true"] .desc-chev { transform: rotate(90deg); }
+      .descbar .guiderow { margin: 0 0 0 auto; }
+      .desc-body { margin-bottom: 4px; }
+      /* Win celebration at the board: a pulse on the board itself
+         plus a congratulations banner overlaid at the top of the
+         board area — visible the moment the solve lands, no
+         scrolling to the message below needed. */
+      .boardwrap { position: relative; }
+      .twrap { position: relative; }
+      .winbanner {
+        position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+        z-index: 6; display: flex; align-items: center; gap: 8px;
+        background: var(--accent); color: var(--on-accent);
+        font-weight: 700; font-size: 1rem; white-space: nowrap;
+        padding: 10px 8px 10px 16px; border-radius: 12px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+        animation: winpop 0.35s ease;
+      }
+      .winbanner-x {
+        background: none; border: none; color: inherit; font: inherit;
+        font-size: 0.95rem; cursor: pointer; padding: 4px 8px;
+        min-height: 32px; border-radius: 8px;
+      }
+      @keyframes winpop {
+        from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.94); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+      }
+      .winflash { animation: winpulse 1.3s ease; }
+      @keyframes winpulse {
+        0% { box-shadow: 0 0 0 0 var(--accent); }
+        35% { box-shadow: 0 0 0 8px var(--accent-soft), 0 0 34px 6px var(--accent); }
+        70% { box-shadow: 0 0 0 3px var(--accent); }
+        100% { box-shadow: 0 0 0 0 transparent; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .winflash, .winbanner { animation: none; }
+        .desc-chev { transition: none; }
+      }
 
       /* ---------- landscape: sidebar + stacked dailies ----------
          Portrait keeps the approved phone layout above exactly. In
@@ -647,6 +704,57 @@
           grid-template-areas: "header" "main" "load";
         }
         .app.in-game .toast { left: 50%; }
+
+        /* Game screens (landscape): the board goes on the LEFT,
+           sized off the viewport height so the WHOLE board fits in
+           one view without scrolling; the session bar (mode, timer,
+           best), action buttons, number pad / input buttons and the
+           status line form a column on the RIGHT. The title row and
+           the (default-collapsed) description header stay on top,
+           full width. Header rows are 1-4, the board spans the
+           side-column rows in column 1, and the side items stack
+           into column 2 in DOM order. */
+        .gamescreen {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+          column-gap: 20px; row-gap: 4px;
+          align-content: start; min-height: 0;
+          padding: 8px 18px 14px;
+        }
+        .gamescreen > .backbtn { grid-column: 1 / -1; justify-self: start; }
+        .gamescreen > .g-titlerow { grid-column: 1 / -1; }
+        .gamescreen > .descbar { grid-column: 1 / -1; margin-bottom: 0; }
+        .gamescreen > .desc-body { grid-column: 1 / -1; max-height: 24dvh; overflow-y: auto; }
+        .gamescreen > .boardwrap,
+        .gamescreen > .twrap,
+        .gamescreen > #x-boardwrap {
+          grid-column: 1; grid-row: 5 / span 14;
+          justify-self: center; align-self: start; width: 100%;
+        }
+        .gamescreen > #sessionbar,
+        .gamescreen > #g-sessionbar,
+        .gamescreen > #x-sessionbar,
+        .gamescreen > .controls,
+        .gamescreen > #pad,
+        .gamescreen > #g-pad,
+        .gamescreen > #g-minesmodes,
+        .gamescreen > #x-monsters,
+        .gamescreen > #x-presetrow,
+        .gamescreen > #status,
+        .gamescreen > #g-status,
+        .gamescreen > #x-status,
+        .gamescreen > #seedid,
+        .gamescreen > #gameid,
+        .gamescreen > #g-seedid,
+        .gamescreen > #g-gameid,
+        .gamescreen > #x-seedid,
+        .gamescreen > #x-gameid,
+        .gamescreen > .kbd-hint { grid-column: 2; width: 100%; }
+        .gamescreen .game-title { margin-top: 2px; }
+        /* Square boards (Solo, most grid games) fit by height;
+           wider-than-tall boards come out shorter still. */
+        #board { width: min(100%, calc(100dvh - 200px)); margin: 0 auto; }
+        .twrap { width: min(100%, calc(100dvh - 200px)); margin: 0 auto; }
 
         /* Dashboard fills the pane: the daily card grows to take any
            height the Continue zone does not use. */
@@ -755,6 +863,10 @@
         .load-random { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
         .qa-btn { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
         .screen { padding-top: 2px; padding-bottom: 12px; gap: 10px; }
+        /* Short landscape: the keyboard hint is the one thing the
+           game screen's right column can spare. */
+        .gamescreen .kbd-hint { display: none; }
+        .gamescreen { padding-top: 4px; row-gap: 2px; }
       }
 
       /* ---------- landscape / tablet (horizontal) ----------
@@ -896,42 +1008,6 @@
            the single scrollable master column set in the 560px block. */
       }
 
-      /* Game screens: board on the left, controls / number pad on the
-         right, sized off the available height so the board grows with
-         the landscape screen instead of shrinking. Only when there is
-         real height to work with — short landscape phones keep the
-         stacked layout and scroll. */
-      @media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
-        .gamescreen {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-          column-gap: 24px;
-          align-items: start;
-          padding-left: 22px; padding-right: 22px;
-        }
-        .gamescreen > .backbtn { grid-column: 1 / -1; justify-self: start; }
-        .gamescreen > .game-title,
-        .gamescreen > .note,
-        .gamescreen > #sessionbar,
-        .gamescreen > #g-sessionbar { grid-column: 1 / -1; width: 100%; }
-        .gamescreen .note { max-width: 780px; }
-        .gamescreen > #board,
-        .gamescreen > .twrap {
-          grid-column: 1; justify-self: center;
-          width: min(100%, calc(100dvh - 330px), 620px);
-        }
-        .gamescreen > .controls,
-        .gamescreen > #pad,
-        .gamescreen > #g-pad,
-        .gamescreen > #g-minesmodes,
-        .gamescreen > #status,
-        .gamescreen > #g-status,
-        .gamescreen > #seedid,
-        .gamescreen > #gameid,
-        .gamescreen > #g-seedid,
-        .gamescreen > #g-gameid { grid-column: 2; width: 100%; }
-        .gamescreen > section { grid-column: 1 / -1; width: 100%; }
-      }
     </style>
   </head>
   <body>
@@ -1081,16 +1157,19 @@
         </section>
 <div id="gameView" class="gamescreen" hidden>
 <button id="backToChooser" class="backbtn" type="button" aria-label="Back">← Back</button>
-<h1 class="game-title">Solo</h1>
-<p class="note">Fill every row, column and box with the digits — no repeats. Tap a cell, then use the number pad (or type). On the 16×16 daily board, values 10–16 are entered as <b>a</b>–<b>g</b>. Backspace clears; Pencil is for notes. Solve is hidden during a daily attempt, as in the app.</p>
-<div class="guiderow"><button type="button" class="btn small" id="guideBtnSolo"><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+<div class="g-titlerow"><h1 class="game-title">Solo</h1><span class="dailytag" id="solo-dailytag" hidden></span></div>
+<div class="descbar">
+  <button type="button" class="desc-toggle" aria-expanded="true" aria-controls="solo-descbody"><span class="desc-chev" aria-hidden="true">▸</span>Description</button>
+  <div class="guiderow"><button type="button" class="btn small" id="guideBtnSolo"><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+</div>
+<div class="desc-body" id="solo-descbody"><p class="note">Fill every row, column and box with the digits — no repeats. Tap a cell, then use the number pad (or type). On the 16×16 daily board, values 10–16 are entered as <b>a</b>–<b>g</b>. Backspace clears; Pencil is for notes. Solve is hidden during a daily attempt, as in the app.</p></div>
 
 <div id="sessionbar">
   <span id="modelabel">Free play · Classic 9×9</span>
   <span><span id="timer" aria-label="Elapsed time">00:00</span> · <span id="best">Best: —</span></span>
 </div>
 
-<div id="board" role="grid" aria-label="Solo board, 9 by 9"></div>
+<div class="boardwrap"><div id="board" role="grid" aria-label="Solo board, 9 by 9"></div><div class="winbanner" id="solo-winbanner" role="status" hidden><span>Solved — well done!</span><button type="button" class="winbanner-x" aria-label="Dismiss celebration">✕</button></div></div>
 
 <div class="controls">
   <button id="newgame" type="button">New game</button>
@@ -1116,56 +1195,15 @@
 <p id="seedid"></p>
 <p id="gameid"></p>
 
-<section id="daily" aria-labelledby="dailyTitle">
-  <h2 id="dailyTitle">Today's daily — Solo</h2>
-  <p id="dailyDate" class="dailydate"></p>
-  <div class="dailycards">
-    <div class="dailycard">
-      <h3>Easy</h3>
-      <p class="preset">2×2 Trivial · 4×4 board</p>
-      <p class="seedline" id="daily-easy-seed"></p>
-      <p id="daily-easy-status">Not started</p>
-      <p id="daily-easy-streak">No streak yet</p>
-      <div class="cardbtns">
-        <button id="daily-easy-play" type="button">Play</button>
-        <button id="daily-easy-practice" type="button">Practice</button>
-      </div>
-    </div>
-    <div class="dailycard">
-      <h3>Hard</h3>
-      <p class="preset">4×4 Basic · 16×16 board</p>
-      <p class="seedline" id="daily-hard-seed"></p>
-      <p id="daily-hard-status">Not started</p>
-      <p id="daily-hard-streak">No streak yet</p>
-      <div class="cardbtns">
-        <button id="daily-hard-play" type="button">Play</button>
-        <button id="daily-hard-practice" type="button">Practice</button>
-      </div>
-    </div>
-  </div>
-  <p class="webnote">The dailies are dealt exactly as in the Android app:
-  the preset plus today's local date as the seed (Easy
-  <i>2x2#date</i>, Hard <i>4x4db#date</i>), so the web and the phone deal
-  the same boards. Solve is hidden during a daily attempt, as in the
-  app.</p>
-</section>
-
-<section id="stats" aria-label="Your records">
-  <h2>Your records</h2>
-  <p class="statsline">Total solves: <b id="statTotal">0</b> · Best (9×9): <b id="statBest">—</b></p>
-  <p class="statsline">Best (2×2 Trivial): <b id="statBestEasy">—</b> · Best (4×4 Basic): <b id="statBestHard">—</b></p>
-  <p class="statsline">Daily Easy streak: <b id="stat-easy">0 current · 0 longest</b></p>
-  <p class="statsline">Daily Hard streak: <b id="stat-hard">0 current · 0 longest</b></p>
-  <p class="webnote">Records live in this browser only. Only fresh
-  start-to-finish solves count — using Solve never records a time,
-  just as in the app.</p>
-</section>
 </div><!-- /gameView -->
 <div id="gridView" class="gamescreen" hidden>
 <button id="backToChooser2" class="backbtn" type="button" aria-label="Back">← Back</button>
-<h1 id="g-title" class="game-title">Keen</h1>
-<p class="note" id="g-desc"></p>
-<div class="guiderow"><button type="button" class="btn small" id="guideBtnGrid" hidden><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+<div class="g-titlerow"><h1 id="g-title" class="game-title">Keen</h1><span class="dailytag" id="g-dailytag" hidden></span></div>
+<div class="descbar">
+  <button type="button" class="desc-toggle" aria-expanded="true" aria-controls="g-descbody"><span class="desc-chev" aria-hidden="true">▸</span>Description</button>
+  <div class="guiderow"><button type="button" class="btn small" id="guideBtnGrid" hidden><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+</div>
+<div class="desc-body" id="g-descbody"><p class="note" id="g-desc"></p></div>
 <div id="g-sessionbar">
   <span id="g-modelabel">Free play</span>
   <span><span id="g-timer" aria-label="Elapsed time">00:00</span> · <span id="g-best">Best: —</span></span>
@@ -1179,6 +1217,7 @@
     <div class="cluecol" id="g-clues-right" aria-hidden="true"></div>
   </div>
   <div class="cluerow" id="g-clues-bottom" aria-hidden="true"></div>
+  <div class="winbanner" id="g-winbanner" role="status" hidden><span>Solved — well done!</span><button type="button" class="winbanner-x" aria-label="Dismiss celebration">✕</button></div>
 </div>
 
 <div class="controls">
@@ -1199,19 +1238,16 @@
 <p id="g-seedid"></p>
 <p id="g-gameid"></p>
 
-<section aria-label="Your records">
-  <h2>Your records</h2>
-  <p class="statsline">Total solves (all games): <b id="g-statTotal">0</b> · Best for this game: <b id="g-statBest">—</b></p>
-  <p class="webnote">Records live in this browser only. Only fresh
-  start-to-finish solves count — using Solve never records a time,
-  just as in the app.</p>
-</section>
+
 </div><!-- /gridView -->
 <div id="xView" class="gamescreen" hidden>
 <button id="backToChooser3" class="backbtn" type="button" aria-label="Back">← Back</button>
-<h1 id="x-title" class="game-title">Game</h1>
-<p class="note" id="x-desc"></p>
-<div class="guiderow"><button type="button" class="btn small" id="guideBtnX" hidden><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+<div class="g-titlerow"><h1 id="x-title" class="game-title">Game</h1><span class="dailytag" id="x-dailytag" hidden></span></div>
+<div class="descbar">
+  <button type="button" class="desc-toggle" aria-expanded="true" aria-controls="x-descbody"><span class="desc-chev" aria-hidden="true">▸</span>Description</button>
+  <div class="guiderow"><button type="button" class="btn small" id="guideBtnX" hidden><span data-icon="book" data-size="17"></span>Strategy guide</button></div>
+</div>
+<div class="desc-body" id="x-descbody"><p class="note" id="x-desc"></p></div>
 <div id="x-sessionbar">
   <span id="x-modelabel">Free play</span>
   <span><span id="x-timer" aria-label="Elapsed time">00:00</span> · <span id="x-best">Best: —</span></span>
@@ -1225,6 +1261,7 @@
   <div id="x-board" role="grid" aria-label="Puzzle board"></div>
   <canvas id="x-canvas" tabindex="0" hidden></canvas>
   <div id="x-overlay"></div>
+  <div class="winbanner" id="x-winbanner" role="status" hidden><span>Solved — well done!</span><button type="button" class="winbanner-x" aria-label="Dismiss celebration">✕</button></div>
 </div>
 <div class="controls">
   <button id="x-newgame" type="button">New game</button>
@@ -1243,13 +1280,7 @@
 <p id="x-status" role="status" aria-live="polite"></p>
 <p id="x-seedid"></p>
 <p id="x-gameid"></p>
-<section aria-label="Your records">
-  <h2>Your records</h2>
-  <p class="statsline">Total solves (all games): <b id="x-statTotal">0</b> · Best for this game: <b id="x-statBest">—</b></p>
-  <p class="webnote">Records live in this browser only. Only fresh
-  start-to-finish solves count — using Solve never records a time,
-  just as in the app.</p>
-</section>
+
 </div>
 
 
@@ -2692,12 +2723,15 @@ else if (typeof define === 'function' && define['amd'])
         game: 'solo', mode: session ? session.mode : 'normal',
         modeKey: session ? (session.modeKey || null) : null,
         date: session ? (session.date || null) : null,
+        dailyN: session ? (session.n || null) : null,
+        presetName: session ? (session.presetName || null) : null,
         elapsedMs: timerElapsedMs(), started: timer.started,
         finished: !!finished } }));
     } catch (e) {}
   }
   function newSession(mode, modeKey) {
     return { mode: mode, modeKey: modeKey || null, date: null, n: null,
+             params: null, presetName: null,
              usedSolve: false, recorded: false, finished: false };
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -2705,8 +2739,12 @@ else if (typeof define === 'function' && define['amd'])
     if (!session) return PRESET_NORMAL;
     if (session.mode === 'daily-easy' || session.mode === 'daily-hard' ||
         session.mode === 'practice')
-      return DAILY_PARAMS[session.modeKey] || PRESET_NORMAL;
+      return session.params || DAILY_PARAMS[session.modeKey] || PRESET_NORMAL;
     return PRESET_NORMAL;
+  }
+  function sessionPresetName() {
+    if (!session) return '';
+    return session.presetName || DAILY_PRESET_NAME[session.modeKey] || '';
   }
 
   /* ---- timer: starts on the first move, pauses while hidden ---- */
@@ -2811,14 +2849,23 @@ else if (typeof define === 'function' && define['amd'])
       (session.mode === 'daily-easy' || session.mode === 'daily-hard');
     document.getElementById('solve').style.display = isDailyAttempt ? 'none' : '';
     const label = document.getElementById('modelabel');
-    if (!session || session.mode === 'normal')
+    /* The Daily # lives in the tag by the title now; the session
+     * bar keeps just the mode and preset. */
+    const tag = document.getElementById('solo-dailytag');
+    if (!session || session.mode === 'normal') {
       label.textContent = 'Free play · Classic 9×9';
-    else if (session.mode === 'practice')
-      label.textContent = 'Daily #' + session.n + ' · ' + cap(session.modeKey) +
-        ' — ' + DAILY_PRESET_NAME[session.modeKey] + ' — practice (not recorded)';
-    else
-      label.textContent = 'Daily #' + session.n + ' · ' + cap(session.modeKey) +
-        ' — ' + DAILY_PRESET_NAME[session.modeKey];
+      tag.hidden = true;
+    } else if (session.mode === 'practice') {
+      label.textContent = cap(session.modeKey) +
+        ' — ' + sessionPresetName() + ' — practice (not recorded)';
+      tag.textContent = 'Daily #' + session.n;
+      tag.hidden = false;
+    } else {
+      label.textContent = cap(session.modeKey) +
+        ' — ' + sessionPresetName();
+      tag.textContent = 'Daily #' + session.n;
+      tag.hidden = false;
+    }
     paintBest();
   }
   function startFreeGame() {
@@ -2830,8 +2877,10 @@ else if (typeof define === 'function' && define['amd'])
             : 'New game. Select a cell, then type a digit.');
     pzEmit(false);
   }
-  function startDaily(modeKey, practice, dateOverride) {
+  function startDaily(modeKey, practice, dateOverride, info) {
     const date = dateOverride || todayLocal(), n = dailyNumber(date);
+    const params = (info && info.params) || DAILY_PARAMS[modeKey];
+    const presetName = (info && info.presetName) || DAILY_PRESET_NAME[modeKey];
     const wantMode = practice ? 'practice' : 'daily-' + modeKey;
     if (session && session.date === date && session.modeKey === modeKey &&
         session.mode === wantMode && !session.finished) {
@@ -2840,9 +2889,10 @@ else if (typeof define === 'function' && define['amd'])
       return;
     }
     /* Deal the Android daily: params + local date, fresh midend. */
-    const err = deal(DAILY_PARAMS[modeKey], date);
+    const err = deal(params, date);
     session = newSession(wantMode, modeKey);
     session.date = date; session.n = n;
+    session.params = params; session.presetName = presetName;
     timerReset();
     applyModeChrome();
     let resumed = false;
@@ -2914,12 +2964,30 @@ else if (typeof define === 'function' && define['amd'])
    * offers Play, not Continue. */
   function pruneStaleAttempts() {
     const date = todayLocal();
+    /* The expected board for each mode is today's daily (from the
+     * shell's rotation table): an attempt whose seed ID is not
+     * "<params>#<today>" for its mode belongs to another board and
+     * is stale. Without the table, fall back to the Solo prefixes. */
+    const info = (window.PZ_DAILY && window.PZ_DAILY.forDate)
+      ? window.PZ_DAILY.forDate(date) : null;
     let changed = false;
     for (const modeKey of ['easy', 'hard']) {
       const k = date + '|' + modeKey;
       const att = store.attempts[k];
-      if (att && (!att.gameId ||
-                  att.gameId.indexOf(DAILY_ID_PREFIX[modeKey]) !== 0)) {
+      if (!att) continue;
+      if (info) {
+        const P = info[modeKey];
+        if (!P) { delete store.attempts[k]; changed = true; continue; }
+        if (att.seedId) {
+          if (att.seedId !== P.params + '#' + date) {
+            delete store.attempts[k]; changed = true;
+          }
+        } else if (att.gameId && info.engine === 'solo' &&
+                   att.gameId.indexOf(DAILY_ID_PREFIX[modeKey]) !== 0) {
+          delete store.attempts[k]; changed = true;
+        }
+      } else if (!att.gameId ||
+                 att.gameId.indexOf(DAILY_ID_PREFIX[modeKey]) !== 0) {
         delete store.attempts[k]; changed = true;
       }
     }
@@ -2935,6 +3003,7 @@ else if (typeof define === 'function' && define['amd'])
     pzEmit(true);
     const secs = timerSeconds();
     if (session.usedSolve) { say('Solved — well done!'); return; }
+    if (window.PZ_WIN) window.PZ_WIN('solo');
     if (session.mode === 'practice') {
       say('Solved — well done! Time ' + fmtTime(secs) +
           '. Practice games are not recorded.');
@@ -2950,7 +3019,7 @@ else if (typeof define === 'function' && define['amd'])
             fmtTime(existing.seconds) + '.');
         return;
       }
-      const presetKey = DAILY_PARAMS[session.modeKey]; /* true preset identity */
+      const presetKey = sessionPreset(); /* true preset identity */
       const prevBest = bestSeconds(presetKey);
       store.records.push({
         ts: new Date().toISOString(), game: 'solo', preset: presetKey, seconds: secs,
@@ -2976,44 +3045,19 @@ else if (typeof define === 'function' && define['amd'])
         (prevBest === null || secs < prevBest ? ' New best time!' : ''));
   }
 
-  /* ---- daily cards + stats strip ---- */
+  /* ---- daily attempt hygiene + store sync ----
+   * The game screen no longer carries its own daily cards or a
+   * records strip (dailies launch from Home / Stats, and records
+   * live in Stats), so these refreshers keep only their non-visual
+   * jobs: pruning stale daily attempts, and re-reading the shared
+   * store so bests computed here include solves other games
+   * recorded since this view loaded. */
   function refreshDaily() {
     pruneStaleAttempts();
-    const date = todayLocal(), n = dailyNumber(date);
-    document.getElementById('dailyTitle').textContent =
-      'Today\'s daily — Solo #' + n;
-    document.getElementById('dailyDate').textContent =
-      new Date(date + 'T00:00:00').toLocaleDateString('en-US',
-        { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    for (const modeKey of ['easy', 'hard']) {
-      const mode = 'daily-' + modeKey;
-      const rec = dailyRecord(date, mode);
-      const att = store.attempts[date + '|' + modeKey];
-      const statusEl = document.getElementById('daily-' + modeKey + '-status');
-      const streakEl = document.getElementById('daily-' + modeKey + '-streak');
-      const playBtn = document.getElementById('daily-' + modeKey + '-play');
-      document.getElementById('daily-' + modeKey + '-seed').textContent =
-        'Board: ' + DAILY_PARAMS[modeKey] + '#' + date;
-      if (rec) {
-        statusEl.textContent = 'Solved in ' + fmtTime(rec.seconds);
-        playBtn.textContent = 'Play again';
-      } else if (att) {
-        statusEl.textContent = 'In progress';
-        playBtn.textContent = 'Continue';
-      } else {
-        statusEl.textContent = 'Not started';
-        playBtn.textContent = 'Play';
-      }
-      const st = currentStreak(mode);
-      streakEl.textContent = st > 0
-        ? 'Streak: ' + st + (st === 1 ? ' day' : ' days') : 'No streak yet';
-    }
     refreshStats();
   }
+
   function refreshStats() {
-    /* Other games write to the same store: re-read it so the
-     * total (and bests) include solves recorded from their
-     * screens since this view loaded. */
     try {
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
@@ -3021,28 +3065,14 @@ else if (typeof define === 'function' && define['amd'])
         if (cur && Array.isArray(cur.records)) store.records = cur.records;
       }
     } catch (e) {}
-    document.getElementById('statTotal').textContent = String(store.records.length);
-    const b = bestSeconds(PRESET_NORMAL);
-    document.getElementById('statBest').textContent =
-      b === null ? '—' : fmtTime(b);
-    const be = bestSeconds(DAILY_PARAMS.easy);
-    document.getElementById('statBestEasy').textContent =
-      be === null ? '—' : fmtTime(be);
-    const bh = bestSeconds(DAILY_PARAMS.hard);
-    document.getElementById('statBestHard').textContent =
-      bh === null ? '—' : fmtTime(bh);
-    for (const modeKey of ['easy', 'hard']) {
-      const mode = 'daily-' + modeKey;
-      document.getElementById('stat-' + modeKey).textContent =
-        currentStreak(mode) + ' current · ' + longestStreak(mode) + ' longest';
-    }
   }
   /* Shell hooks: the dashboard / stats screens drive dailies and
    * free play through these events. */
   document.addEventListener('pz-open-daily', (e) => {
     const d = (e && e.detail) || {};
+    if (d.engine && d.engine !== 'solo') return;
     if (d.modeKey === 'easy' || d.modeKey === 'hard')
-      startDaily(d.modeKey, !!d.practice, d.date || null);
+      startDaily(d.modeKey, !!d.practice, d.date || null, d);
   });
   document.addEventListener('pz-open-solo', () => { startFreeGame(); });
   document.addEventListener('pz-load-solo-id', (e) => {
@@ -3056,18 +3086,21 @@ else if (typeof define === 'function' && define['amd'])
     say(err ? 'The engine rejected that game ID: ' + err
             : 'Loaded that game. Select a cell, then type a digit.');
   });
-  document.getElementById('daily-easy-play')
-    .addEventListener('click', () => startDaily('easy', false));
-  document.getElementById('daily-easy-practice')
-    .addEventListener('click', () => startDaily('easy', true));
-  document.getElementById('daily-hard-play')
-    .addEventListener('click', () => startDaily('hard', false));
-  document.getElementById('daily-hard-practice')
-    .addEventListener('click', () => startDaily('hard', true));
   /* ============ end of feature layer ============ */
 
   init();
   refreshDaily();
+  /* The shell publishes the daily rotation table (window.PZ_DAILY)
+   * from a later script, and this view can render before it lands
+   * (the WASM await resolves between scripts). If that happened,
+   * refresh once the table appears so stale-attempt pruning uses
+   * today's real daily, not the Solo fallback. */
+  if (!window.PZ_DAILY) {
+    const pzPoll = setInterval(() => {
+      if (window.PZ_DAILY) { clearInterval(pzPoll); refreshDaily(); }
+    }, 150);
+    setTimeout(() => clearInterval(pzPoll), 8000);
+  }
   session = newSession('normal');
   deal(PRESET_NORMAL, randomSeed());
   applyModeChrome(); render();
@@ -3232,7 +3265,7 @@ else if (typeof define === 'function' && define['amd'])
         'its colour, or use the colour buttons (or keys 1–4) ' +
         'to set the whole region\u2019s colour directly.' },
     mines: { name: 'Mines', sizeLabel: '9\u00d79', input: 'mines',
-      desc: 'Find the 8 hidden mines. In Reveal mode, tap a ' +
+      desc: 'Find the hidden mines. In Reveal mode, tap a ' +
         'covered cell to open it: a number says how many mines ' +
         'touch that cell, and an empty cell opens its neighbours ' +
         'too. The first cell you reveal is always safe. Switch ' +
@@ -3831,11 +3864,38 @@ else if (typeof define === 'function' && define['amd'])
   let curGame = null, session = null, cells = [], builtW = 0, builtH = 0;
   /* Shell hook (web app): report the live session for the dashboard's
    * Continue zone. Guarded; a no-op event. */
+  /* Daily attempts (dealt by the shell from the day's rotation)
+   * persist a lightweight attempt — board identity + elapsed time,
+   * keyed by date + mode like Solo's — so the dashboard can offer
+   * Continue and the Stats calendar can ring the day. Reopening
+   * re-deals the same game ID, so the board is identical. */
+  function writeDailyAttempt() {
+    if (!session || !session.daily || session.daily.practice || session.finished) return;
+    if (!timer.started) return;
+    try {
+      const store = loadStore();
+      store.attempts[session.daily.date + '|' + session.daily.modeKey] = {
+        gameId: api.id(), seedId: api.seedId(),
+        elapsedMs: timerElapsedMs(), engine: curGame
+      };
+      saveStore(store);
+    } catch (e) {}
+  }
+  function clearDailyAttempt(store) {
+    if (!session || !session.daily) return;
+    delete store.attempts[session.daily.date + '|' + session.daily.modeKey];
+  }
   function pzEmit(finished) {
     try {
+      const dl = (session && session.daily) || null;
+      if (!finished) writeDailyAttempt();
       document.dispatchEvent(new CustomEvent('pz-session', { detail: {
-        game: curGame, mode: 'normal', modeKey: null, date: null,
-        sizeLabel: (curGame && DEFS[curGame]) ? DEFS[curGame].sizeLabel : '',
+        game: curGame,
+        mode: dl ? (dl.practice ? 'practice' : 'daily-' + dl.modeKey) : 'normal',
+        modeKey: dl ? dl.modeKey : null, date: dl ? dl.date : null,
+        dailyN: dl ? dl.n : null, presetName: dl ? dl.presetName : null,
+        sizeLabel: dl ? dl.presetName
+          : ((curGame && DEFS[curGame]) ? DEFS[curGame].sizeLabel : ''),
         elapsedMs: timerElapsedMs(), started: timer.started,
         finished: !!finished } }));
     } catch (e) {}
@@ -4204,10 +4264,6 @@ else if (typeof define === 'function' && define['amd'])
     const b = preset ? bestSeconds(curGame, preset) : null;
     document.getElementById('g-best').textContent =
       'Best: ' + (b === null ? '—' : fmtTime(b));
-    const store = loadStore();
-    document.getElementById('g-statTotal').textContent = String(store.records.length);
-    document.getElementById('g-statBest').textContent =
-      b === null ? '—' : fmtTime(b);
   }
 
   function handleSolved() {
@@ -4217,6 +4273,42 @@ else if (typeof define === 'function' && define['amd'])
     pzEmit(true);
     const secs = timerSeconds();
     if (session.usedSolve) { say('Solved — well done!'); return; }
+    if (window.PZ_WIN) window.PZ_WIN('grid');
+    if (session.daily) {
+      const capMk = session.daily.modeKey.charAt(0).toUpperCase() +
+        session.daily.modeKey.slice(1);
+      if (session.daily.practice) {
+        say('Solved — well done! Time ' + fmtTime(secs) +
+            '. Practice games are not recorded.');
+        return;
+      }
+      const mode = 'daily-' + session.daily.modeKey;
+      const store = loadStore();
+      let existing = null;
+      for (const r of store.records)
+        if (r.mode === mode && r.date === session.daily.date) existing = r;
+      clearDailyAttempt(store);
+      if (existing) {
+        saveStore(store);
+        paintBestAndStats();
+        say('Solved — well done! Time ' + fmtTime(secs) + '. This ' +
+            capMk + ' daily was already recorded at ' +
+            fmtTime(existing.seconds) + '.');
+        return;
+      }
+      const prevBestD = bestSeconds(curGame, session.preset);
+      store.records.push({
+        ts: new Date().toISOString(), game: curGame, preset: session.preset,
+        seconds: secs, mode: mode, gameId: api.seedId(),
+        date: session.daily.date, n: session.daily.n
+      });
+      saveStore(store);
+      paintBestAndStats();
+      say('Solved — well done! Time ' + fmtTime(secs) + '.' +
+          (prevBestD === null || secs < prevBestD ? ' New best time!' : '') +
+          ' Daily #' + session.daily.n + ' ' + capMk + ' complete.');
+      return;
+    }
     const prevBest = bestSeconds(curGame, session.preset);
     const store = loadStore();
     store.records.push({
@@ -4228,6 +4320,7 @@ else if (typeof define === 'function' && define['amd'])
     say('Solved — well done! Time ' + fmtTime(secs) + '.' +
         (prevBest === null || secs < prevBest ? ' New best time!' : ''));
   }
+
   function checkSolved(s) {
     if (curGame === 'mines') {
       /* Mines' Solve is a reveal, not a win: it fires the
@@ -4579,8 +4672,11 @@ else if (typeof define === 'function' && define['amd'])
     const def = DEFS[game];
     document.getElementById('g-title').textContent = def.name;
     document.getElementById('g-desc').textContent = def.desc;
+    document.getElementById('g-dailytag').hidden = true;
+    if (window.PZ_DESC) window.PZ_DESC('grid');
     document.getElementById('g-modelabel').textContent =
       'Free play · ' + def.name + ' — ' + def.sizeLabel;
+    document.getElementById('g-solve').style.display = '';
     pencilBtn.hidden = !(def.enginePencil || def.altMode);
     say('Loading the ' + def.name + ' engine…');
     await ensureApi();
@@ -4614,8 +4710,11 @@ else if (typeof define === 'function' && define['amd'])
     const def = DEFS[game];
     document.getElementById('g-title').textContent = def.name;
     document.getElementById('g-desc').textContent = def.desc;
+    document.getElementById('g-dailytag').hidden = true;
+    if (window.PZ_DESC) window.PZ_DESC('grid');
     document.getElementById('g-modelabel').textContent =
       'Loaded game · ' + def.name + ' — ' + def.sizeLabel;
+    document.getElementById('g-solve').style.display = '';
     pencilBtn.hidden = !(def.enginePencil || def.altMode);
     say('Loading the ' + def.name + ' engine…');
     await ensureApi();
@@ -4642,11 +4741,70 @@ else if (typeof define === 'function' && define['amd'])
                : 'Tap a cell to play.'));
   }
 
+  /* Daily launch: the shell passes the day's exact game ID
+   * ("<params>#<yyyy-MM-dd>") plus its preset identity. Dealing by
+   * ID means the board is byte-identical to the phone's for the
+   * same day and mode. Solve is hidden on a real attempt, as in
+   * the app; Practice keeps it and never records. */
+  async function startDailyGame(game, daily) {
+    curGame = game;
+    const def = DEFS[game];
+    const capMk = daily.modeKey.charAt(0).toUpperCase() + daily.modeKey.slice(1);
+    document.getElementById('g-title').textContent = def.name;
+    document.getElementById('g-desc').textContent = def.desc;
+    /* Daily # rides by the title; the session bar keeps mode + preset. */
+    var gtag = document.getElementById('g-dailytag');
+    gtag.textContent = 'Daily #' + daily.n;
+    gtag.hidden = false;
+    if (window.PZ_DESC) window.PZ_DESC('grid');
+    document.getElementById('g-modelabel').textContent =
+      capMk + ' — ' + daily.presetName +
+      (daily.practice ? ' — practice (not recorded)' : '');
+    pencilBtn.hidden = !(def.enginePencil || def.altMode);
+    document.getElementById('g-solve').style.display = daily.practice ? '' : 'none';
+    say('Loading the ' + def.name + ' engine…');
+    await ensureApi();
+    const err = api.newId(game, daily.gameId);
+    session = { game, usedSolve: false, finished: false, preset: daily.params,
+      daily: { modeKey: daily.modeKey, practice: !!daily.practice,
+               date: daily.date, n: daily.n, params: daily.params,
+               presetName: daily.presetName, gameId: daily.gameId } };
+    selected = null;
+    setMinesMode('reveal', false);
+    setPencil(false, false);
+    setMark(false, false);
+    if (def.altMode) pencilBtn.textContent = 'Mark: off';
+    timerReset();
+    if (!daily.practice) {
+      const att = loadStore().attempts[daily.date + '|' + daily.modeKey];
+      if (att && att.seedId === daily.gameId && att.elapsedMs) {
+        timer.elapsedMs = att.elapsedMs; timer.started = true;
+        if (!document.hidden) { timer.running = true; timer.last = Date.now(); }
+        paintTimer();
+      }
+    }
+    lastGameId = '';
+    singlesDigits = {};
+    mapRegionOf = null; mapRegionColour = null;
+    fillingRegionOf = null;
+    const s = render();
+    if (game === 'filling') await computeFillingRegions(api.id());
+    paintBestAndStats();
+    pzEmit(false);
+    say(err ? 'The engine rejected that board: ' + err
+            : 'Daily #' + daily.n + ', ' + capMk + ' — ' + daily.gameId + '. ' +
+              (def.input === 'digit' ? 'Select a cell, then type a digit.'
+               : def.input === 'map' ? 'Tap a cell to select its region, then choose a colour.'
+               : def.input === 'mines' ? 'Reveal mode is on: tap a covered cell to reveal it, or switch to Flag mode to flag a cell.'
+               : 'Tap a cell to play.'));
+  }
+
   document.addEventListener('puzzlery-open-grid', (e) => {
     const raw = e.detail && e.detail.game;
     const game = raw ? String(raw).replace(/-/g, '') : '';
     if (game && DEFS[game]) {
-      if (e.detail && e.detail.id) startGameId(game, String(e.detail.id));
+      if (e.detail && e.detail.daily) startDailyGame(game, e.detail.daily);
+      else if (e.detail && e.detail.id) startGameId(game, String(e.detail.id));
       else startGame(game);
     }
   });
@@ -4777,13 +4935,49 @@ else if (typeof define === 'function' && define['amd'])
     if (msgTimer) { clearTimeout(msgTimer); msgTimer = null; }
     if (t) msgTimer = setTimeout(function () { if (session) { el.textContent = session.barText || ''; } }, 6000);
   }
+  function readFullStore() {
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && typeof s === 'object') {
+        if (!Array.isArray(s.records)) s.records = [];
+        if (!s.attempts || typeof s.attempts !== 'object') s.attempts = {};
+        return s;
+      }
+    } catch (e) {}
+    return { version: 1, records: [], attempts: {}, favorites: [] };
+  }
+  function dailyLabel(dl) {
+    var mk = dl.modeKey.charAt(0).toUpperCase() + dl.modeKey.slice(1);
+    return 'Daily #' + dl.n + ' · ' + mk + ' — ' + dl.presetName +
+      (dl.practice ? ' — practice (not recorded)' : '');
+  }
+  /* Daily attempts persist a lightweight attempt — board identity
+   * + elapsed time, keyed by date + mode — so the dashboard can
+   * offer Continue; reopening re-deals the same game ID. */
+  function dailyAttemptWrite() {
+    if (!session || !session.daily || session.daily.practice || session.completed) return;
+    if (!session.started) return;
+    var s = readFullStore();
+    s.attempts[session.daily.date + '|' + session.daily.modeKey] = {
+      gameId: session.id, seedId: session.id,
+      elapsedMs: Math.round(elapsedNow() * 1000), engine: session.engine
+    };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
+  }
   function pzEmit(finished) {
     if (!session) return;
+    if (!finished) dailyAttemptWrite();
     document.dispatchEvent(new CustomEvent('pz-session', {
       detail: {
-        game: session.engine, mode: 'normal', started: session.started,
+        game: session.engine,
+        mode: session.daily ? (session.daily.practice ? 'practice' : 'daily-' + session.daily.modeKey) : 'normal',
+        modeKey: session.daily ? session.daily.modeKey : null,
+        date: session.daily ? session.daily.date : null,
+        dailyN: session.daily ? session.daily.n : null,
+        presetName: session.daily ? session.daily.presetName : null,
+        started: session.started,
         finished: !!finished, elapsedMs: Math.round(elapsedNow() * 1000),
-        sizeLabel: session.presetLabel
+        sizeLabel: session.daily ? session.daily.presetName : session.presetLabel
       }
     }));
   }
@@ -4816,10 +5010,7 @@ else if (typeof define === 'function' && define['amd'])
   }
   function refreshStatsLine() {
     if (!session) return;
-    var s = readStore();
-    $('x-statTotal').textContent = s.records.length;
     var b = bestFor(session.engine);
-    $('x-statBest').textContent = b === null ? '—' : fmtDur(b);
     $('x-best').textContent = 'Best: ' + (b === null ? '—' : fmtDur(b));
   }
 
@@ -5102,7 +5293,15 @@ else if (typeof define === 'function' && define['amd'])
     var def = session.def;
     var wrap = $('x-boardwrap');
     wrap.style.aspectRatio = s.w + ' / ' + s.h;
-    wrap.style.width = (s.h > s.w ? 'min(94vw, 400px)' : 'min(94vw, 580px)');
+    if (window.matchMedia('(orientation: landscape) and (min-width: 560px)').matches) {
+      /* Landscape game layout: the board sits in the left column —
+       * size it off the viewport height (minus the header rows) so
+       * the whole board fits in one view beside the controls. */
+      var availH = Math.max(140, window.innerHeight - 200);
+      wrap.style.width = 'min(100%, ' + Math.round(availH * s.w / s.h) + 'px)';
+    } else {
+      wrap.style.width = (s.h > s.w ? 'min(94vw, 400px)' : 'min(94vw, 580px)');
+    }
     var activeIdx = -1;
     var ae = document.activeElement;
     if (restoreFocus && ae && ae.getAttribute && ae.getAttribute('data-ci') != null) activeIdx = +ae.getAttribute('data-ci');
@@ -5131,7 +5330,7 @@ else if (typeof define === 'function' && define['amd'])
     /* controls + status */
     $('x-undo').disabled = !s.canUndo;
     $('x-redo').disabled = !s.canRedo;
-    $('x-solve').hidden = !s.canSolve;
+    $('x-solve').hidden = (session.daily && !session.daily.practice) ? true : !s.canSolve;
     session.barText = s.statusbar || '';
     if (!msgTimer) $('x-status').textContent = session.barText;
     $('x-seedid').textContent = 'Game ID: ' + session.id;
@@ -5145,14 +5344,34 @@ else if (typeof define === 'function' && define['amd'])
     if (s.status === 1 && !session.completed) {
       session.completed = true;
       bankTimer();
+      if (!session.solvedByUs && window.PZ_WIN) window.PZ_WIN('x');
       if (session.solvedByUs) {
         say('Solved — the computer finished this one, so no time was recorded.');
       } else if (!session.recorded) {
         session.recorded = true;
         var secs = Math.max(1, Math.round(elapsedNow()));
-        pushRecord({ ts: new Date().toISOString(), game: session.engine, preset: session.presetLabel, seconds: secs, mode: 'normal', gameId: session.id });
-        say('Solved in ' + fmtDur(secs) + '! Recorded in your stats.');
-        refreshStatsLine();
+        if (session.daily && session.daily.practice) {
+          say('Solved in ' + fmtDur(secs) + '! Practice games are not recorded.');
+        } else if (session.daily) {
+          var dl = session.daily, dmode = 'daily-' + dl.modeKey;
+          var dstore = readFullStore(), dexisting = null, di;
+          for (di = 0; di < dstore.records.length; di++)
+            if (dstore.records[di].mode === dmode && dstore.records[di].date === dl.date) dexisting = dstore.records[di];
+          if (dstore.attempts[dl.date + '|' + dl.modeKey]) delete dstore.attempts[dl.date + '|' + dl.modeKey];
+          if (dexisting) {
+            try { localStorage.setItem(STORE_KEY, JSON.stringify(dstore)); } catch (e) {}
+            say('Solved in ' + fmtDur(secs) + '! This daily was already recorded at ' + fmtDur(dexisting.seconds) + '.');
+          } else {
+            dstore.records.push({ ts: new Date().toISOString(), game: session.engine, preset: dl.params, seconds: secs, mode: dmode, gameId: session.id, date: dl.date, n: dl.n });
+            try { localStorage.setItem(STORE_KEY, JSON.stringify(dstore)); } catch (e) {}
+            say('Solved in ' + fmtDur(secs) + '! Daily #' + dl.n + ' recorded in your stats.');
+          }
+          refreshStatsLine();
+        } else {
+          pushRecord({ ts: new Date().toISOString(), game: session.engine, preset: session.presetLabel, seconds: secs, mode: 'normal', gameId: session.id });
+          say('Solved in ' + fmtDur(secs) + '! Recorded in your stats.');
+          refreshStatsLine();
+        }
       } else {
         say('Solved!');
       }
@@ -5164,6 +5383,7 @@ else if (typeof define === 'function' && define['amd'])
       pzEmit(true);
     }
   }
+
   function buildGrid(s, g) {
     var board = $('x-board'), def = session.def;
     /* anchor the DOM grid exactly over the drawn grid (some boards
@@ -5403,6 +5623,12 @@ else if (typeof define === 'function' && define['amd'])
     else session.presetMatch = null;
   }
   function startNew(params, presetLabel) {
+    if (session.daily) {
+      session.daily = null;
+      $('x-modelabel').textContent = 'Free play';
+      $('x-dailytag').hidden = true;
+      $('x-presetrow').hidden = false;
+    }
     var err = api.newGame(session.engine, params || '', randomSeed());
     session.id = api.seedId();
     session.gameId0 = api.id();
@@ -5426,24 +5652,43 @@ else if (typeof define === 'function' && define['amd'])
       engine: engine, def: DEFS[engine], id: '', gameId0: '', presetLabel: '',
       started: false, completed: false, solvedByUs: false, recorded: false,
       accum: 0, t0: null, sel: null, altOn: false, colours: null, state: null,
-      geom: null, presets: [], barText: '', paramsSel: '', focusIdx: 0, suppressClick: false
+      geom: null, presets: [], barText: '', paramsSel: '', focusIdx: 0, suppressClick: false,
+      daily: d.daily || null
     };
     $('x-title').textContent = DEFS[engine].name;
     $('x-desc').textContent = DEFS[engine].desc;
-    $('x-modelabel').textContent = 'Free play';
+    /* Daily # rides by the title; the session bar keeps mode + preset. */
+    if (d.daily) {
+      var mkCap = d.daily.modeKey.charAt(0).toUpperCase() + d.daily.modeKey.slice(1);
+      $('x-modelabel').textContent = mkCap + ' — ' + d.daily.presetName +
+        (d.daily.practice ? ' — practice (not recorded)' : '');
+      $('x-dailytag').textContent = 'Daily #' + d.daily.n;
+      $('x-dailytag').hidden = false;
+    } else {
+      $('x-modelabel').textContent = 'Free play';
+      $('x-dailytag').hidden = true;
+    }
+    if (window.PZ_DESC) window.PZ_DESC('x');
     var alt = $('x-alt');
     if (DEFS[engine].alt) { alt.hidden = false; alt.textContent = DEFS[engine].alt + ': off'; alt.setAttribute('aria-pressed', 'false'); }
     else alt.hidden = true;
     $('x-monsters').hidden = engine !== 'undead';
-    $('x-presetrow').hidden = false;
+    $('x-presetrow').hidden = !!d.daily;
     getApi().then(function () {
       session.presets = api.presets(engine);
       if (d.id) {
         var err = api.newId(engine, d.id);
         session.id = d.id;
         session.gameId0 = api.id();
-        session.presetLabel = '';
-        $('x-modelabel').textContent = 'Loaded game';
+        session.presetLabel = d.daily ? d.daily.presetName : '';
+        if (!d.daily) $('x-modelabel').textContent = 'Loaded game';
+        if (d.daily && !d.daily.practice) {
+          var att = readFullStore().attempts[d.daily.date + '|' + d.daily.modeKey];
+          if (att && att.seedId === d.id && att.elapsedMs) {
+            session.accum = att.elapsedMs / 1000;
+            session.started = true; session.t0 = Date.now();
+          }
+        }
         session.colours = api.colours();
         render(false);
         session.presetLabel = session.presetLabel || sizeLabelFor(session.state);
@@ -5876,13 +6121,13 @@ else if (typeof define === 'function' && define['amd'])
   function dailyRecord(store, date, mode) {
     for (var i = 0; i < store.records.length; i++) {
       var r = store.records[i];
-      if (r.game === 'solo' && r.mode === mode && r.date === date) return r;
+      if (r.mode === mode && r.date === date) return r;
     }
     return null;
   }
   function solvedDayNums(store, mode) {
     var set = {};
-    store.records.forEach(function (r) { if (r.game === 'solo' && r.mode === mode && r.date) set[dayNumOf(r.date)] = true; });
+    store.records.forEach(function (r) { if (r.mode === mode && r.date) set[dayNumOf(r.date)] = true; });
     return set;
   }
   function currentStreak(store, mode) {
@@ -5900,22 +6145,194 @@ else if (typeof define === 'function' && define['amd'])
     });
     return best;
   }
-  var DAILY_PRESET = { easy: { name: '2×2 Trivial', board: '4 × 4 board' }, hard: { name: '4×4 Basic', board: '16 × 16 board' } };
+  /* ---------- the daily: one rotation for web and app ----------
+   * Which game: the date's LOCAL day-of-year over the 40 games
+   * sorted by C backend name — game = rotation[(dayOfYear - 1)
+   * mod 40]. The rotation restarts every Jan 1 and shifts after
+   * Feb 29 in leap years, exactly as the Android app does. Daily
+   * #1 is 2026-10-30 (see dailyNumber). Easy is the game's FIRST
+   * top-level preset, Hard its LAST top-level preset — "top-level"
+   * meaning preset entries that carry params; nested submenu
+   * children don't count (Loopy's "More..." submenu entries are
+   * excluded, so its Hard is the last preset before that submenu).
+   * Overrides confirmed against the Android preset tables (the
+   * Android build's own C preset lists): Mines — Android's
+   * SMALL_SCREEN build trims the desktop 30x16 presets, so its
+   * Hard is 16x16, 99 mines, not the web list's last entry; Net —
+   * Android has no 13x11, its last top-level preset is 11x11
+   * wrapping; Rectangles — Android tops out at 15x15, no 19x19;
+   * Loopy — Android's last top-level leaf before "More..." is
+   * 6x6 Penrose (rhombs) - Hard, not the web list's 10x10. The
+   * overrides apply to daily selection only; free play keeps the
+   * web engines' own preset menus. The board seed
+   * for both modes is "<params>#<yyyy-MM-dd>" — same seed, only
+   * the params differ — so the web deals byte-identical boards to
+   * the phone. Names/params below are the web engines' own preset
+   * lists (read from the WASM preset tables at build time). */
+  var DAILY_ROTATION = ['blackbox', 'bridges', 'cube', 'dominosa', 'fifteen', 'filling', 'flip', 'flood', 'galaxies', 'guess', 'inertia', 'keen', 'lightup', 'loopy', 'magnets', 'map', 'mines', 'mosaic', 'net', 'netslide', 'palisade', 'pattern', 'pearl', 'pegs', 'range', 'rect', 'samegame', 'signpost', 'singles', 'sixteen', 'slant', 'solo', 'tents', 'towers', 'tracks', 'twiddle', 'undead', 'unequal', 'unruly', 'untangle'];
+  var DAILY_TABLE = {
+    blackbox: { easy: ['5x5, 3 balls', 'w5h5m3M3'], hard: ['10x10, 4-10 balls', 'w10h10m4M10'] },
+    bridges: { easy: ['7x7 Easy', '7x7i30e10m2d0'], hard: ['15x15 Hard', '15x15i30e10m2d2'] },
+    cube: { easy: ['Cube', 'c4x4'], hard: ['Icosahedron', 'i3x3'] },
+    dominosa: { easy: ['Order 3, Trivial', '3dt'], hard: ['Order 6, Extreme', '6de'] },
+    fifteen: { easy: ['4x4', '4x4'], hard: ['6x6', '6x6'] },
+    filling: { easy: ['9x7', '9x7'], hard: ['17x13', '17x13'] },
+    flip: { easy: ['3x3 Crosses', '3x3c'], hard: ['5x5 Random', '5x5r'] },
+    flood: { easy: ['12x12 Easy', '12x12c6m5'], hard: ['12x12, 4 colours', '12x12c4m0'] },
+    galaxies: { easy: ['7x7 Normal', '7x7dn'], hard: ['15x15 Unreasonable', '15x15du'] },
+    guess: { easy: ['Standard', 'c6p4g10Bm'], hard: ['Super', 'c8p5g12Bm'] },
+    inertia: { easy: ['10x8', '10x8'], hard: ['20x16', '20x16'] },
+    keen: { easy: ['4x4 Easy', '4de'], hard: ['9x9 Normal', '9dn'] },
+    lightup: { easy: ['7x7 Easy', '7x7b20s3d0'], hard: ['14x14 Hard', '14x14b20s2d2'] },
+    loopy: { easy: ['7x7 Squares - Easy', '7x7t0de'], hard: ['6x6 Penrose (rhombs) - Hard', '6x6t12dh'] },
+    magnets: { easy: ['6x5 Easy', '6x5de'], hard: ['10x9 Tricky, strip clues', '10x9dtS'] },
+    map: { easy: ['20x15, 30 regions, Easy', '20x15n30de'], hard: ['30x25, 75 regions, Hard', '30x25n75dh'] },
+    mines: { easy: ['9x9, 10 mines', '9x9n10'], hard: ['16x16, 99 mines', '16x16n99'] },
+    mosaic: { easy: ['Size: 3x3', '3x3'], hard: ['Size: 50x50', '50x50h0'] },
+    net: { easy: ['5x5', '5x5'], hard: ['11x11 wrapping', '11x11w'] },
+    netslide: { easy: ['3x3 Easy', '3x3b1'], hard: ['5x5 Hard', '5x5w'] },
+    palisade: { easy: ['5 x 5, regions of size 5', '5x5n5'], hard: ['15 x 12, regions of size 10', '15x12n10'] },
+    pattern: { easy: ['10x10', '10x10'], hard: ['30x30', '30x30'] },
+    pearl: { easy: ['6x6 Easy', '6x6de'], hard: ['12x8 Tricky', '12x8dt'] },
+    pegs: { easy: ['Cross 5x7', '5x7cross'], hard: ['Random 9x9', '9x9random'] },
+    range: { easy: ['9 x 6', '9x6'], hard: ['16 x 11', '16x11'] },
+    rect: { easy: ['7x7', '7x7'], hard: ['15x15', '15x15'] },
+    samegame: { easy: ['5x5, 3 colours', '5x5c3s2'], hard: ['20x15, 4 colours', '20x15c4s2'] },
+    signpost: { easy: ['4x4', '4x4c'], hard: ['7x7', '7x7c'] },
+    singles: { easy: ['5x5 Easy', '5x5de'], hard: ['12x12 Tricky', '12x12dk'] },
+    sixteen: { easy: ['3x3', '3x3'], hard: ['5x5', '5x5'] },
+    slant: { easy: ['5x5 Easy', '5x5de'], hard: ['12x10 Hard', '12x10dh'] },
+    solo: { easy: ['2x2 Trivial', '2x2'], hard: ['4x4 Basic', '4x4db'] },
+    tents: { easy: ['8x8 Easy', '8x8de'], hard: ['15x15 Tricky', '15x15dt'] },
+    towers: { easy: ['4x4 Easy', '4de'], hard: ['6x6 Unreasonable', '6du'] },
+    tracks: { easy: ['8x8 Easy', '8x8de'], hard: ['15x15 Hard', '15x15dh'] },
+    twiddle: { easy: ['3x3 rows only', '3x3n2r'], hard: ['6x6, rotating 4x4 blocks', '6x6n4'] },
+    undead: { easy: ['4x4 Easy', '4x4de'], hard: ['7x7 Normal', '7x7dn'] },
+    unequal: { easy: ['Unequal: 4x4 Easy', '4de'], hard: ['Unequal: 7x7 Extreme', '7dx'] },
+    unruly: { easy: ['8x8 Trivial', '8x8dt'], hard: ['14x14 Normal', '14x14dn'] },
+    untangle: { easy: ['6 points', '6'], hard: ['25 points', '25'] }
+  };
+  function dayOfYear(dateStr) {
+    var p = dateStr.split('-');
+    return Math.floor((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(+p[0], 0, 1)) / 86400000) + 1;
+  }
+  function dailyForDate(dateStr) {
+    var engine = DAILY_ROTATION[(dayOfYear(dateStr) - 1) % 40];
+    var p = BY_ENGINE[engine], t = DAILY_TABLE[engine];
+    var easy = { name: t.easy[0], params: t.easy[1] };
+    /* A day whose Hard would equal Easy (or which has only one
+     * preset) is Easy-only: no Hard column anywhere. */
+    var hard = (t.hard && t.hard[1] !== t.easy[1]) ? { name: t.hard[0], params: t.hard[1] } : null;
+    return { engine: engine, key: p ? p.key : engine, name: p ? p.name : engine,
+             n: dailyNumber(dateStr), date: dateStr, easy: easy, hard: hard };
+  }
+  function dailyGameId(info, mk) { return info[mk] ? info[mk].params + '#' + info.date : null; }
+  window.PZ_DAILY = { rotation: DAILY_ROTATION, table: DAILY_TABLE,
+    forDate: dailyForDate, gameId: dailyGameId, number: dailyNumber, dayOfYear: dayOfYear };
   /* Sample-mode daily display override (worst case, mirroring the
      Android layout test): while sample data is on, the daily is
      presented as Keen and BOTH rows carry Keen's longest preset
      text, so the daily card, the stacked landscape rows and the
      Stats daily views are all judged at their longest. Display
      only — the underlying daily records, streak maths and the real
-     Solo daily engine are untouched, and clearing sample data puts
-     the real Solo labels straight back. */
+     daily engines are untouched, and clearing sample data puts
+     the real daily labels straight back. */
   var SAMPLE_DAILY_GAME = { key: 'keen', name: 'Keen' };
   var SAMPLE_DAILY_PRESET = '6×6 Normal, multiplication only';
-  function dailyPresetText(mk) {
-    return sampleOn ? SAMPLE_DAILY_PRESET : DAILY_PRESET[mk].name + ' · ' + DAILY_PRESET[mk].board;
+  function dailyPresetText(mk, date) {
+    if (sampleOn) return SAMPLE_DAILY_PRESET;
+    var pr = dailyForDate(date || todayLocal())[mk];
+    return pr ? pr.name : '';
   }
-  function dailyGameKey() { return sampleOn ? SAMPLE_DAILY_GAME.key : 'solo'; }
-  function dailyGameName() { return sampleOn ? SAMPLE_DAILY_GAME.name : 'Solo'; }
+  function dailyGameKey(date) { return sampleOn ? SAMPLE_DAILY_GAME.key : dailyForDate(date || todayLocal()).key; }
+  function dailyGameName(date) { return sampleOn ? SAMPLE_DAILY_GAME.name : dailyForDate(date || todayLocal()).name; }
+
+
+  /* ---------- game screens: win celebration + description ----------
+   * PZ_WIN(which): the engines call this the moment a board is
+   * solved (never for an engine Solve). It pulses the board and
+   * overlays a congratulations banner at the top of the board area
+   * — visible immediately, no scrolling to the completion message
+   * below. The banner dismisses itself after a few seconds, has a
+   * close button, and goes away when any action button is used, so
+   * it never blocks Replay / New. Reduced-motion users get the
+   * static banner with no pulse (see the CSS). */
+  var WIN_VIEWS = {
+    solo: { banner: 'solo-winbanner', flash: 'board', screen: 'gameView' },
+    grid: { banner: 'g-winbanner', flash: 'g-board', screen: 'gridView' },
+    x: { banner: 'x-winbanner', flash: 'x-boardwrap', screen: 'xView' }
+  };
+  var winTimers = {};
+  function hideWin(which) {
+    var w = WIN_VIEWS[which];
+    if (!w) return;
+    var b = document.getElementById(w.banner);
+    if (b) b.hidden = true;
+    if (winTimers[which]) { clearTimeout(winTimers[which]); winTimers[which] = null; }
+  }
+  window.PZ_WIN = function (which) {
+    var w = WIN_VIEWS[which];
+    if (!w) return;
+    var banner = document.getElementById(w.banner);
+    var flash = document.getElementById(w.flash);
+    if (flash) {
+      flash.classList.remove('winflash');
+      void flash.offsetWidth; /* restart the pulse if it just ran */
+      flash.classList.add('winflash');
+    }
+    if (banner) {
+      banner.hidden = false;
+      if (winTimers[which]) clearTimeout(winTimers[which]);
+      winTimers[which] = setTimeout(function () { banner.hidden = true; }, 6000);
+    }
+  };
+  Object.keys(WIN_VIEWS).forEach(function (which) {
+    var w = WIN_VIEWS[which];
+    var banner = document.getElementById(w.banner);
+    if (banner) {
+      var x = banner.querySelector('.winbanner-x');
+      if (x) x.addEventListener('click', function () { hideWin(which); });
+    }
+    var screen = document.getElementById(w.screen);
+    if (screen) screen.addEventListener('click', function (e) {
+      if (e.target.closest('.controls')) hideWin(which);
+    });
+  });
+  /* Description collapse: default COLLAPSED in the landscape game
+   * layout; in portrait, collapsed when the expanded text is long
+   * enough to push the board out of view. The strategy-guide button
+   * sits in the header row, outside the collapsible body, so it is
+   * always reachable. Engines call PZ_DESC when they set a game's
+   * description text; Solo's is static, so showGameScreen does it. */
+  function applyDescDefault(viewEl) {
+    if (!viewEl) return;
+    var body = viewEl.querySelector('.desc-body');
+    var btn = viewEl.querySelector('.desc-toggle');
+    if (!body || !btn) return;
+    var collapse = window.matchMedia('(orientation: landscape) and (min-width: 560px)').matches;
+    if (!collapse) {
+      body.hidden = false;
+      var note = body.querySelector('.note');
+      if (note && note.offsetHeight > 66) collapse = true;
+    }
+    body.hidden = !!collapse;
+    btn.setAttribute('aria-expanded', collapse ? 'false' : 'true');
+  }
+  window.PZ_DESC = function (which) {
+    var w = WIN_VIEWS[which];
+    if (w) applyDescDefault(document.getElementById(w.screen));
+  };
+  document.querySelectorAll('.desc-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var view = btn.closest('.gamescreen');
+      if (!view) return;
+      var body = view.querySelector('.desc-body');
+      if (!body) return;
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      body.hidden = open;
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+  });
 
   /* ---------- toast / announcements ---------- */
   var toastEl = document.getElementById('toast'), toastTimer = null;
@@ -5965,6 +6382,8 @@ else if (typeof define === 'function' && define['amd'])
     document.getElementById('dock').hidden = true;
     gameReturn = lastHomeScreen;
     currentScreen = 'game-' + which;
+    Object.keys(WIN_VIEWS).forEach(hideWin);
+    if (which === 'solo') applyDescDefault(document.getElementById('gameView'));
     paintGuideButtons();
     window.scrollTo(0, 0);
     var mainEl2 = document.getElementById('mainEl');
@@ -6013,13 +6432,42 @@ else if (typeof define === 'function' && define['amd'])
     paintGuideButtons();
   }
   function openDaily(modeKey, practice, dateStr) {
-    currentGameKey = 'solo';
-    showGameScreen('solo');
+    var date = dateStr || todayLocal();
+    var info = dailyForDate(date);
+    var pr = info[modeKey];
+    if (!pr) { toast('That daily has no ' + cap(modeKey) + ' board.'); return; }
+    var daily = { modeKey: modeKey, practice: !!practice, date: date, n: info.n,
+                  engine: info.engine, params: pr.params, presetName: pr.name,
+                  gameId: pr.params + '#' + date };
+    currentGameKey = info.key;
+    if (info.engine === 'solo') {
+      showGameScreen('solo');
+      document.dispatchEvent(new CustomEvent('pz-open-daily', {
+        detail: { modeKey: modeKey, practice: !!practice,
+                  date: date !== todayLocal() ? date : null,
+                  engine: 'solo', params: pr.params, presetName: pr.name,
+                  gameId: daily.gameId, n: info.n }
+      }));
+    } else if (window.PZ_XGAMES && window.PZ_XGAMES[info.engine]) {
+      showGameScreen('x');
+      document.dispatchEvent(new CustomEvent('puzzlery-open-x', {
+        detail: { engine: info.engine, id: daily.gameId, daily: daily }
+      }));
+    } else {
+      showGameScreen('grid');
+      document.dispatchEvent(new CustomEvent('puzzlery-open-grid', {
+        detail: { game: info.engine, id: daily.gameId, daily: daily }
+      }));
+    }
     paintGuideButtons();
-    document.dispatchEvent(new CustomEvent('pz-open-daily', {
-      detail: { modeKey: modeKey, practice: !!practice, date: (dateStr && dateStr !== todayLocal()) ? dateStr : null }
-    }));
   }
+  /* The Solo view's own daily cards ask the shell to launch a
+   * non-Solo daily (the Solo engine only deals its own days). */
+  document.addEventListener('pz-daily-launch', function (e) {
+    var d = (e && e.detail) || {};
+    if (d.modeKey === 'easy' || d.modeKey === 'hard')
+      openDaily(d.modeKey, !!d.practice, d.date || null);
+  });
 
   /* ---------- live sessions -> Continue ---------- */
   var live = {};   /* key -> entry */
@@ -6043,7 +6491,8 @@ else if (typeof define === 'function' && define['amd'])
       var entry = { live: true, snapAt: Date.now(), ts: Date.now(), rosterKey: 'solo', name: 'Solo' };
       if (d.mode === 'daily-easy' || d.mode === 'daily-hard') {
         entry.key = 'solo-daily-' + mk;
-        entry.presetLabel = DAILY_PRESET[mk].name + ' · ' + DAILY_PRESET[mk].board;
+        var dinfo = dailyForDate(d.date || todayLocal());
+        entry.presetLabel = d.presetName || (dinfo[mk] ? dinfo[mk].name : '');
         entry.sub = 'Daily #' + dailyNumber(d.date || todayLocal());
         entry.ctx = cap(mk) + ' daily';
         entry.date = d.date || todayLocal();
@@ -6059,14 +6508,20 @@ else if (typeof define === 'function' && define['amd'])
       live[entry.key] = entry;
     } else if (d.game && BY_ENGINE[d.game]) {
       var p = BY_ENGINE[d.game];
+      if (d.mode === 'practice') return;
       if (liveGridKey && liveGridKey !== p.key) delete live['grid-' + liveGridKey];
       liveGridKey = p.key;
       if (d.finished) { delete live['grid-' + p.key]; checkPlaylistAdvance(d.game); renderDashboardSoon(); return; }
       if (!d.started) { delete live['grid-' + p.key]; return; }
+      var isDailySess = d.mode === 'daily-easy' || d.mode === 'daily-hard';
       live['grid-' + p.key] = {
         key: 'grid-' + p.key, live: true, snapAt: Date.now(), ts: Date.now(),
-        rosterKey: p.key, name: p.name, presetLabel: (d.sizeLabel || '').replace(/×/g, ' × '),
-        sub: 'Free play', kind: 'grid-live', elapsedMs: d.elapsedMs || 0
+        rosterKey: p.key, name: p.name,
+        presetLabel: isDailySess ? (d.presetName || d.sizeLabel || '')
+          : (d.sizeLabel || '').replace(/×/g, ' × '),
+        sub: isDailySess ? 'Daily #' + (d.dailyN || dailyNumber(d.date || todayLocal())) : 'Free play',
+        ctx: isDailySess ? cap(d.modeKey) + ' daily' : undefined,
+        kind: 'grid-live', elapsedMs: d.elapsedMs || 0
       };
     }
     if (d.finished && d.game === 'solo') checkPlaylistAdvance('solo');
@@ -6106,13 +6561,18 @@ else if (typeof define === 'function' && define['amd'])
     if (sampleOn) sampleEntries().forEach(function (e) { list.push(e); });
     list.sort(function (a, b) { return b.ts - a.ts; });
     var store = effectiveStore(), date = todayLocal();
+    var todayInfo = dailyForDate(date);
     ['easy', 'hard'].forEach(function (mk) {
       var att = store.attempts[date + '|' + mk];
-      if (!att || live['solo-daily-' + mk]) return;
+      if (!att || live['solo-daily-' + mk] || live['grid-' + todayInfo.key]) return;
       if (dailyRecord(store, date, 'daily-' + mk)) return;
+      var pr = todayInfo[mk];
+      if (!pr) return;
       list.push({
-        key: 'att-' + mk, live: false, ts: 0, rosterKey: 'solo', name: 'Solo',
-        presetLabel: DAILY_PRESET[mk].name + ' · ' + DAILY_PRESET[mk].board,
+        key: 'att-' + mk, live: false, ts: 0,
+        rosterKey: sampleOn ? SAMPLE_DAILY_GAME.key : todayInfo.key,
+        name: sampleOn ? SAMPLE_DAILY_GAME.name : todayInfo.name,
+        presetLabel: sampleOn ? SAMPLE_DAILY_PRESET : pr.name,
         sub: 'Daily #' + dailyNumber(date), ctx: cap(mk) + ' daily',
         kind: 'daily-attempt', modeKey: mk, elapsedMs: att.elapsedMs || 0
       });
@@ -6189,7 +6649,8 @@ else if (typeof define === 'function' && define['amd'])
     document.getElementById('dailyHeadTitle').textContent = iconsOnly ? 'Dailies' : 'Dailies · ' + dailyGameName();
     document.getElementById('dailyHeadDate').textContent = dateShort(date) + ' · #' + dailyNumber(date);
     document.getElementById('dailyCols').innerHTML =
-      dailyColHTML(store, 'easy', date) + '<div class="ddiv"></div>' + dailyColHTML(store, 'hard', date);
+      dailyColHTML(store, 'easy', date) +
+      (dailyForDate(date).hard ? '<div class="ddiv"></div>' + dailyColHTML(store, 'hard', date) : '');
     wireDailyButtons(document.getElementById('dailyCols'));
   }
   function heroHTML(e) {
@@ -6229,7 +6690,7 @@ else if (typeof define === 'function' && define['amd'])
     return '<div class="dcol">' +
       '<div class="dtext">' +
       '<div class="dmode">' + cap(mk) + '</div>' +
-      '<div class="dpreset">' + dailyPresetText(mk) + '</div>' +
+      '<div class="dpreset">' + dailyPresetText(mk, date) + '</div>' +
       '<div class="dstreak' + (cur > 0 ? '' : ' none') + '">' + streak + '</div>' +
       '<div class="dstatus">' + status + '</div>' +
       '</div>' +
@@ -6480,7 +6941,7 @@ else if (typeof define === 'function' && define['amd'])
     document.getElementById('dailySummary').innerHTML =
       ['easy', 'hard'].map(function (mk, i) {
         var mode = 'daily-' + mk;
-        var recs = store.records.filter(function (r) { return r.game === 'solo' && r.mode === mode; });
+        var recs = store.records.filter(function (r) { return r.mode === mode; });
         var bestT = null;
         recs.forEach(function (r) { if (bestT === null || r.seconds < bestT) bestT = r.seconds; });
         return (i ? '<div class="ddiv"></div>' : '') + '<div class="sumcol">' +
@@ -6495,12 +6956,13 @@ else if (typeof define === 'function' && define['amd'])
     renderCalendar(store);
     /* day detail */
     var iconsOnly = settings().chooser === 'icons';
-    document.getElementById('dayHeadIcon').innerHTML = gameIcon(dailyGameKey(), iconsOnly ? 30 : 23);
+    document.getElementById('dayHeadIcon').innerHTML = gameIcon(dailyGameKey(statsDate), iconsOnly ? 30 : 23);
     document.getElementById('dayHeadTitle').textContent = dateLong(statsDate);
     var n = dailyNumber(statsDate);
-    document.getElementById('dayHeadNum').textContent = n > 0 ? 'Daily #' + n : '';
+    document.getElementById('dayHeadNum').textContent = n > 0 ? 'Daily #' + n + ' · ' + dailyGameName(statsDate) : '';
     document.getElementById('dayCols').innerHTML =
-      dailyColHTML(store, 'easy', statsDate) + '<div class="ddiv"></div>' + dailyColHTML(store, 'hard', statsDate);
+      dailyColHTML(store, 'easy', statsDate) +
+      (dailyForDate(statsDate).hard ? '<div class="ddiv"></div>' + dailyColHTML(store, 'hard', statsDate) : '');
     wireDailyButtons(document.getElementById('dayCols'));
   }
   function renderCalendar(store) {
@@ -6672,7 +7134,7 @@ else if (typeof define === 'function' && define['amd'])
     home: {
       title: 'About the dashboard',
       body: '<p>The dashboard is your home base: how today is going up top, anything you left mid-game in the Continue zone, and today\u2019s daily puzzles below.</p>' +
-        '<p><b>The dailies:</b> two fresh Solo boards are dealt every day — Easy (2×2 Trivial on a 4×4 board) and Hard (4×4 Basic on a 16×16 board) — the same boards the Android app deals for the same date. Play counts toward your streak; Practice deals the same board without counting. Solve a daily and the button becomes Replay. Your current streak and your best streak sit on each column — the best only shows while it beats the run you\u2019re on.</p>' +
+        '<p><b>The dailies:</b> a different game is the daily every day, rotating through all 40 in a fixed order — the same game the Android app shows for the same date. Easy is that game\u2019s first preset and Hard its last, and both boards are dealt from the date as the seed, so the web and the phone deal the same boards. Play counts toward your streak; Practice deals the same board without counting. Solve a daily and the button becomes Replay. Your current streak and your best streak sit on each column — the best only shows while it beats the run you\u2019re on.</p>' +
         '<p>Continue only lists games genuinely in progress, most recent first, and it disappears when nothing is on the go.</p>'
     },
     games: {
@@ -6713,7 +7175,7 @@ else if (typeof define === 'function' && define['amd'])
       var isSolo = currentScreen === 'game-solo';
       var name = isSolo ? 'Solo' : (document.getElementById('g-title').textContent || 'this game');
       var desc = isSolo
-        ? 'Fill every row, column and box with the digits, with no repeats. Solo is the daily puzzle game: its Easy and Hard dailies, streaks and records all live on the Home and Stats tabs.'
+        ? 'Fill every row, column and box with the digits, with no repeats. Solo takes its turn in the daily rotation like every other game — the daily puzzles, streaks and records live on the Home and Stats tabs.'
         : (document.getElementById('g-desc').textContent || '');
       document.getElementById('aboutTitle').textContent = 'About ' + name;
       document.getElementById('aboutBody').innerHTML = '<p>' + esc(desc) + '</p><p>Games run on the real Simon Tatham engines, the same ones the Android app uses. Only fresh start-to-finish solves are recorded — Solve never counts.</p>';
