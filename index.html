@@ -575,6 +575,10 @@
       .gcell.selected { outline: 3px solid #e07b00; outline-offset: -3px; }
       .gcell:focus-visible { outline: 3px solid var(--cell-user); outline-offset: -3px; }
       .gclue { position: absolute; top: 1px; left: 3px; font-size: 0.62rem; font-weight: 700; color: var(--cell-ink); }
+      /* Map stipple dots (the engine's pencil notes) and the
+       * region-number overlay toggled by L. */
+      .gcell .gstip { position: absolute; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+      .gcell .gregnum { position: absolute; top: 0; left: 2px; font-size: 0.62rem; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
       .gpencil { font-size: 0.62rem; color: var(--ink-2); letter-spacing: 0.08em; }
       .gsign { position: absolute; font-size: 0.72rem; font-weight: 700; color: var(--cell-ink); line-height: 1; }
       .gsign.r { right: 1px; top: 50%; transform: translateY(-50%); }
@@ -3305,11 +3309,19 @@ else if (typeof define === 'function' && define['amd'])
  *    still 0, so the hook alone never records for this game.
  *    Revealing a mine ends the game (the engine ignores
  *    further taps; Undo takes the move back, as it allows).
- *  - Map: tap selects a region; tapping the selected region
- *    again cycles its colour through the four colours; pad
- *    buttons / keys 1-4 set its colour directly. Colour changes
- *    use the engine's drag-copy from a region that already has
- *    that colour.
+ *  - Map: Tatham's own input model on the board itself — drag a
+ *    colour from a coloured region into another to colour it,
+ *    drag from an empty region or the board edge to clear,
+ *    right-drag to stipple (pencil-note) a colour; keyboard
+ *    Return starts/finishes a colour drag, Space a stipple drag,
+ *    double-Return clears, L toggles region numbers. All of it
+ *    drives the engine's own drag/key paths. The accessible
+ *    routes stay as additions: tap selects a region, tapping it
+ *    again cycles its colour, pad buttons / keys 1-4 set its
+ *    colour directly (an engine drag-copy from a region that
+ *    already has that colour — every colour is present at the
+ *    start and the given regions are locked, so a source always
+ *    exists).
  * Board state is classified from the engine's recorded draw
  * stream (web_game_state), per game, as in batch 1. Records share
  * Solo's store (puzzlery-web-v1) with a per-record game field. */
@@ -3387,10 +3399,19 @@ else if (typeof define === 'function' && define['amd'])
     map: { name: 'Map', sizeLabel: '20×15', input: 'map',
       desc: 'Colour the map\u2019s regions with four colours so ' +
         'no two regions sharing a border have the same colour. ' +
-        'Some regions are coloured already. Tap a cell to ' +
-        'select its region; tap the same region again to cycle ' +
-        'its colour, or use the colour buttons (or keys 1–4) ' +
-        'to set the whole region\u2019s colour directly.' },
+        'Some regions are coloured already, and those can\u2019t ' +
+        'be changed. Drag a colour from a coloured region into ' +
+        'another region to colour it; drag from an empty region ' +
+        '(or from the board\u2019s edge) into a region to clear ' +
+        'it. Right-drag a colour into an empty region to stipple ' +
+        'it \u2014 a dot marks a colour the region might be; a ' +
+        'region can hold several stipples at once. On a keyboard: ' +
+        'arrow keys move, Return starts and finishes a colour ' +
+        'drag, Space does the same for a stipple, pressing Return ' +
+        'twice without moving clears the region, and L shows or ' +
+        'hides the region numbers. You can also tap a cell to ' +
+        'select its region and use the colour buttons (or keys ' +
+        '1\u20134) to set its colour directly.' },
     mines: { name: 'Mines', sizeLabel: '9\u00d79', input: 'mines',
       desc: 'Find the hidden mines. In Reveal mode, tap a ' +
         'covered cell to open it: a number says how many mines ' +
@@ -3665,6 +3686,15 @@ else if (typeof define === 'function' && define['amd'])
   let towersClues = null, magStrips = null, patternClues = null;
   let dominoPartner = null, fillBorders = null, fillingMax = 9;
   let mapRegionOf = null, mapRegionColour = null, mapFirstCell = null;
+  /* Map parity state: the L-toggled region numbers, the page's
+   * model of the engine's keyboard cursor (the engine only moves
+   * it with cursor keys — mouse input leaves it behind — so the
+   * page tracks it to walk it back into sync before a keyboard
+   * drag), whether a keyboard drag is in flight, and the live
+   * pointer drag. */
+  let mapShowNumbers = false, mapCursor = [0, 0], mapKbDrag = 0;
+  let mapCursorLive = false;
+  let mapDrag = null, mapSuppressTap = false;
   let singlesDigits = {};
   let minesInfo = null, minesMode = 'reveal';
 
@@ -3936,6 +3966,27 @@ else if (typeof define === 'function' && define['amd'])
         }
         for (let i = 0; i < w * h; i++)
           cells[i].region = mapRegionOf[i];
+        /* Stipples: the engine draws one filled circle per cell
+         * per stippled colour (fill = the colour's palette index,
+         * i.e. map colour + 2, and fill === outline). The only
+         * other circle Map draws is the keyboard cursor: a single
+         * ring at a cell centre whose OUTLINE is always palette
+         * 1 while its fill tracks the colour under the cursor —
+         * so fill >= 2 with fill === outline is exactly the
+         * stipple set, never the cursor. Keep each dot's position
+         * within its cell as a fraction so the DOM renderer can
+         * place it where the engine does. */
+        for (const c of (s.circles || [])) {
+          if (c.f < 2 || c.f !== c.o) continue;
+          const cx = Math.floor((c.x - s.originX) / s.pitchX);
+          const cy = Math.floor((c.y - s.originY) / s.pitchY);
+          if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue;
+          const cell = cells[cy * w + cx];
+          if (!cell.stip) cell.stip = [];
+          cell.stip.push({ c: c.f - 2,
+            fx: (c.x - s.originX - cx * s.pitchX) / s.pitchX,
+            fy: (c.y - s.originY - cy * s.pitchY) / s.pitchY });
+        }
       }
     }
     for (const [i, bits] of pencilBits) {
@@ -4229,8 +4280,14 @@ else if (typeof define === 'function' && define['amd'])
     if (curGame === 'map') {
       const reg = c.region !== undefined ? c.region : -1;
       const col = mapRegionColour ? mapRegionColour.get(reg) : -1;
-      return where + 'region ' + (reg + 1) + ', ' +
-        (col >= 0 ? 'coloured ' + MAP_COLOUR_NAMES[col] : 'uncoloured') + '.';
+      let t = where + 'region ' + (reg + 1) + ', ' +
+        (col >= 0 ? 'coloured ' + MAP_COLOUR_NAMES[col] : 'uncoloured');
+      if (c.stip && c.stip.length) {
+        const names = [...new Set(c.stip.map(d => d.c))]
+          .sort((a, b) => a - b).map(ci => MAP_COLOUR_NAMES[ci]);
+        t += ', might be ' + names.join(' or ');
+      }
+      return t + '.';
     }
     if (c.t === 'given') where += 'given ' + c.v;
     else if (c.t === 'user') where += 'your ' + c.v;
@@ -4278,6 +4335,10 @@ else if (typeof define === 'function' && define['amd'])
         mapFirstCell = new Array(mr.nregions).fill(-1);
         for (let i = 0; i < w * h; i++)
           if (mapFirstCell[mapRegionOf[i]] < 0) mapFirstCell[mapRegionOf[i]] = i;
+        /* A fresh board: the engine's keyboard cursor restarts
+         * at the top-left cell and its number display is off. */
+        mapCursor = [0, 0]; mapKbDrag = 0; mapShowNumbers = false;
+        mapCursorLive = false;
       }
       if (curGame === 'singles') singlesDigits = {};
     }
@@ -4353,6 +4414,24 @@ else if (typeof define === 'function' && define['amd'])
         const colIdx = mapRegionColour ? mapRegionColour.get(mapRegionOf[i]) : -1;
         if (colIdx >= 0 && mapCols && mapCols[colIdx + 2])
           el.style.background = 'rgb(' + mapCols[colIdx + 2].join(',') + ')';
+        if (c.stip) for (const d of c.stip) {
+          const dot = document.createElement('span');
+          dot.className = 'gstip';
+          dot.setAttribute('aria-hidden', 'true');
+          if (mapCols && mapCols[d.c + 2])
+            dot.style.background = 'rgb(' + mapCols[d.c + 2].join(',') + ')';
+          dot.style.left = (d.fx * 100).toFixed(1) + '%';
+          dot.style.top = (d.fy * 100).toFixed(1) + '%';
+          el.appendChild(dot);
+        }
+        if (mapShowNumbers && mapFirstCell &&
+            mapFirstCell[mapRegionOf[i]] === i) {
+          const num = document.createElement('span');
+          num.className = 'gregnum';
+          num.setAttribute('aria-hidden', 'true');
+          num.textContent = String(mapRegionOf[i] + 1);
+          el.appendChild(num);
+        }
       }
       /* Cell face per game family. */
       if (curGame === 'pattern') {
@@ -4538,6 +4617,13 @@ else if (typeof define === 'function' && define['amd'])
     const def = DEFS[curGame];
     if (def.input === 'digit') { selectCell(x, y); return; }
     if (def.input === 'map') {
+      if (mapSuppressTap) {
+        /* The click trailing a real pointer drag: the drag
+         * already made the move — just land the selection. */
+        mapSuppressTap = false;
+        selectOnly(x, y);
+        return;
+      }
       /* Tapping the already-selected region cycles its colour
        * through the four colours; any other tap just selects. */
       const i0 = y * builtW + x;
@@ -4605,7 +4691,13 @@ else if (typeof define === 'function' && define['amd'])
     if (!api || !session) return;
     const def = DEFS[curGame];
     if (def.input === 'digit') { selectCell(x, y); return; }
-    if (def.input === 'map') { selectOnly(x, y); return; }
+    if (def.input === 'map') {
+      /* After a right-drag stipple, the drag already landed the
+       * selection and announcement; the trailing contextmenu
+       * must not repeat them. A plain right-click still selects. */
+      if (mapSuppressTap) { mapSuppressTap = false; return; }
+      selectOnly(x, y); return;
+    }
     selected = [x, y];
     const i = y * builtW + x;
     if (curGame === 'mines' && session.dead) {
@@ -4652,6 +4744,190 @@ else if (typeof define === 'function' && define['amd'])
     api.dragPx(px(srcCell), py(srcCell), px(ti), py(ti), 0);
     const s2 = render();
     if (!checkSolved(s2)) announceCell(selected[0], selected[1]);
+  }
+
+  /* ---- Map: Tatham's board input model ----
+   * Everything below drives the engine's own drag / cursor-key
+   * paths (web_game_drag_px / web_game_key), so the engine stays
+   * authoritative for its rules (given regions are locked), its
+   * undo history (drags and stipples included) and completion.
+   * Verified against the engine: drag button 0 copies a colour
+   * (or clears, from an empty region or the boundary), button 1
+   * stipples — re-dragging a stippled colour removes it, a
+   * right-drag from an empty region clears a region's stipples,
+   * and colouring a region clears its stipples. Keys: Return (13)
+   * starts/finishes a colour drag, Space (32) a stipple drag,
+   * double-Return with no cursor move clears the region, cursor
+   * keys are 0x209-0x20C, L (76) toggles the engine's region
+   * numbers (the page mirrors that toggle in the DOM). */
+  function mapSignature() {
+    const st = api.state();
+    let out = '';
+    for (const r of st.rects)
+      if (r.w === st.tilesize && r.h === st.tilesize)
+        out += r.x + ',' + r.y + ':' + r.c + ';';
+    for (const c of (st.circles || []))
+      if (c.f >= 2 && c.f === c.o) out += 'o' + c.x + ',' + c.y + ':' + c.f + ';';
+    return out;
+  }
+  function mapCellCentrePx(x, y) {
+    const s = lastState;
+    return [Math.round(s.originX + x * s.pitchX + s.tilesize / 2),
+            Math.round(s.originY + y * s.pitchY + s.tilesize / 2)];
+  }
+  function finishMapMove(before, tx, ty) {
+    const changed = mapSignature() !== before;
+    if (changed) noteMove();
+    selected = [tx, ty];
+    const s2 = render();
+    if (!checkSolved(s2)) announceCell(tx, ty);
+    cells[ty * builtW + tx].focus();
+    return changed;
+  }
+  function mapEngineDrag(from, to, button) {
+    if (!lastState) return;
+    let fx, fy;
+    if (from) [fx, fy] = mapCellCentrePx(from[0], from[1]);
+    else {
+      /* Started on the board's edge/boundary: a point in the
+       * margin outside the grid — the engine reads a drag from
+       * there as "from empty", i.e. clear the target (and a
+       * right-button one clears its stipples). */
+      fx = Math.max(0, Math.round(lastState.originX - lastState.tilesize / 2));
+      fy = Math.round(lastState.originY + to[1] * lastState.pitchY +
+                      lastState.tilesize / 2);
+    }
+    const [tx, ty] = mapCellCentrePx(to[0], to[1]);
+    const before = mapSignature();
+    mapKbDrag = 0;
+    api.dragPx(fx, fy, tx, ty, button);
+    finishMapMove(before, to[0], to[1]);
+  }
+  function mapCellFromEvent(ev) {
+    const r = boardEl.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const fx = (ev.clientX - r.left) / r.width;
+    const fy = (ev.clientY - r.top) / r.height;
+    if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) return null;
+    return [Math.min(builtW - 1, Math.floor(fx * builtW)),
+            Math.min(builtH - 1, Math.floor(fy * builtH))];
+  }
+  /* The press listener sits on the whole game view, not just the
+   * board element: a press on a cell starts the drag there, and a
+   * press anywhere else in the view that isn't a control — the
+   * board's own border, the pane around the board, the backdrop —
+   * starts it on "the boundary" (from = null), Tatham's
+   * drag-from-outside. Listening only on the board could never
+   * produce a boundary start, because a press on the board always
+   * lands inside its own rectangle and maps to a cell. */
+  view.addEventListener('pointerdown', (ev) => {
+    if (curGame !== 'map') return;
+    /* A fresh press: if a previous drag's trailing click never
+     * landed on a cell button (browsers fire it on the common
+     * ancestor instead), its suppress flag dies here rather than
+     * swallowing this press's tap. */
+    mapSuppressTap = false;
+    if (!api || !session) return;
+    if (ev.pointerType === 'touch') return; /* touch keeps tap + pad */
+    if (ev.button !== 0 && ev.button !== 2) return;
+    const cellBtn = ev.target && ev.target.closest
+      ? ev.target.closest('.gcell') : null;
+    if (cellBtn && boardEl.contains(cellBtn)) {
+      mapDrag = { button: ev.button === 2 ? 1 : 0,
+                  from: [+cellBtn.dataset.x, +cellBtn.dataset.y] };
+    } else {
+      /* Not a cell: a press on a control is just a control press;
+       * anything else is the boundary. */
+      if (ev.target && ev.target.closest &&
+          ev.target.closest('button, a, select, input, textarea'))
+        return;
+      mapDrag = { button: ev.button === 2 ? 1 : 0, from: null };
+    }
+    ev.preventDefault();
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (curGame !== 'map' || !mapDrag) return;
+    const drag = mapDrag; mapDrag = null;
+    if (ev.pointerType === 'touch' || !api || !session) return;
+    const to = mapCellFromEvent(ev);
+    if (!to) return; /* released off the board: the drag cancels */
+    if (drag.from && drag.from[0] === to[0] && drag.from[1] === to[1])
+      return; /* a plain press+release: the click flow handles it */
+    mapSuppressTap = true;
+    mapEngineDrag(drag.from, to, drag.button);
+  });
+  window.addEventListener('pointercancel', () => { mapDrag = null; });
+
+  const MAP_CURSOR_KEYS = { ArrowUp: 0x209, ArrowDown: 0x20A,
+                            ArrowLeft: 0x20B, ArrowRight: 0x20C };
+  function mapCursorKey(keyName) {
+    const code = MAP_CURSOR_KEYS[keyName];
+    if (!code) return;
+    api.key(code);
+    mapCursorLive = true;
+    const dx = keyName === 'ArrowRight' ? 1 : keyName === 'ArrowLeft' ? -1 : 0;
+    const dy = keyName === 'ArrowDown' ? 1 : keyName === 'ArrowUp' ? -1 : 0;
+    mapCursor = [Math.min(builtW - 1, Math.max(0, mapCursor[0] + dx)),
+                 Math.min(builtH - 1, Math.max(0, mapCursor[1] + dy))];
+  }
+  function mapKeyboardDrag(code) {
+    if (!selected) { say('Select a region first.'); return; }
+    /* The engine's cursor only moves with cursor keys; mouse or
+     * pad selection leaves it behind. Walk it to the selected
+     * cell first, so Return/Space act where the user is looking.
+     * (Mid-drag this is a no-op: arrows keep the two in sync.) */
+    let guard = 0;
+    while ((mapCursor[0] !== selected[0] || mapCursor[1] !== selected[1]) &&
+           guard++ < 400) {
+      if (mapCursor[0] < selected[0]) { api.key(0x20C); mapCursor[0]++; }
+      else if (mapCursor[0] > selected[0]) { api.key(0x20B); mapCursor[0]--; }
+      else if (mapCursor[1] < selected[1]) { api.key(0x20A); mapCursor[1]++; }
+      else { api.key(0x209); mapCursor[1]--; }
+      mapCursorLive = true;
+    }
+    /* The engine's keyboard cursor is inactive until the first
+     * cursor key of the game: a Return or Space pressed before
+     * any cursor key is silently ignored by the engine (verified
+     * against the WASM). If the walk above sent nothing and no
+     * arrow key has been pressed yet, wake the cursor with a
+     * there-and-back step that leaves it where it was. */
+    if (!mapCursorLive) {
+      const fwd = mapCursor[0] < builtW - 1;
+      api.key(fwd ? 0x20C : 0x20B);
+      api.key(fwd ? 0x20B : 0x20C);
+      mapCursorLive = true;
+    }
+    const wasDrag = mapKbDrag;
+    const before = mapSignature();
+    api.key(code);
+    if (wasDrag) {
+      mapKbDrag = 0;
+      finishMapMove(before, selected[0], selected[1]);
+      return;
+    }
+    mapKbDrag = code;
+    render();
+    const col = mapRegionColour
+      ? mapRegionColour.get(mapRegionOf[selected[1] * builtW + selected[0]])
+      : -1;
+    if (code === 13) {
+      say(col >= 0
+        ? 'Dragging ' + MAP_COLOUR_NAMES[col] + ' — arrow keys move, ' +
+          'Return drops it on a region. Return again without moving ' +
+          'clears this region.'
+        : 'Dragging empty — arrow keys move, Return on a coloured ' +
+          'region clears it.');
+    } else {
+      say('Stipple drag' + (col >= 0 ? ' with ' + MAP_COLOUR_NAMES[col] : '') +
+          ' — arrow keys move, Space drops the stipple on a region.');
+    }
+    cells[selected[1] * builtW + selected[0]].focus();
+  }
+  function toggleMapNumbers() {
+    api.key(76); /* the engine's own L toggle */
+    mapShowNumbers = !mapShowNumbers;
+    render();
+    say('Region numbers ' + (mapShowNumbers ? 'on' : 'off') + '.');
   }
   function sendDigit(d) {
     if (!selected) { say('Select a cell first.'); return; }
@@ -4761,6 +5037,17 @@ else if (typeof define === 'function' && define['amd'])
     else if (def.input === 'map' && e.key >= '1' && e.key <= '4') {
       setMapColour(+e.key - 1); e.preventDefault();
     }
+    else if (def.input === 'map' && (e.key === 'Enter' || e.key === ' ')) {
+      /* Tatham keyboard play: Return starts/finishes a colour
+       * drag, Space a stipple drag. preventDefault also stops
+       * the focused cell button's native Enter/Space click, so
+       * the tap-to-cycle route never fires alongside. */
+      mapKeyboardDrag(e.key === 'Enter' ? 13 : 32);
+      e.preventDefault();
+    }
+    else if (def.input === 'map' && (e.key === 'l' || e.key === 'L')) {
+      toggleMapNumbers(); e.preventDefault();
+    }
     else if (e.key === 'Backspace' || e.key === 'Delete') {
       if (def.input === 'digit') { clearSelected(); e.preventDefault(); }
     }
@@ -4774,7 +5061,9 @@ else if (typeof define === 'function' && define['amd'])
       const x = +ae.dataset.x, y = +ae.dataset.y;
       const nx = Math.min(w - 1, Math.max(0, x + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0)));
       const ny = Math.min(h - 1, Math.max(0, y + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0)));
-      if (def.input === 'digit') selectCell(nx, ny); else selectOnly(nx, ny);
+      if (def.input === 'digit') selectCell(nx, ny);
+      else if (def.input === 'map') { mapCursorKey(e.key); selectOnly(nx, ny); }
+      else selectOnly(nx, ny);
       e.preventDefault();
     }
   });
@@ -4842,7 +5131,7 @@ else if (typeof define === 'function' && define['amd'])
     say(err ? 'The engine rejected that board: ' + err
             : 'New ' + def.name + ' game. ' +
               (def.input === 'digit' ? 'Select a cell, then type a digit.'
-               : def.input === 'map' ? 'Tap a cell to select its region, then choose a colour.'
+               : def.input === 'map' ? 'Drag a colour into a region to colour it, right-drag to stipple, or tap a cell to select its region, then choose a colour.'
                : def.input === 'mines' ? 'Reveal mode is on: tap a covered cell to reveal it, or switch to Flag mode to flag a cell.'
                : 'Tap a cell to play.'));
   }
@@ -4936,7 +5225,7 @@ else if (typeof define === 'function' && define['amd'])
     say(err ? 'The engine rejected that board: ' + err
             : 'Daily #' + daily.n + ', ' + capMk + ' — ' + daily.gameId + '. ' +
               (def.input === 'digit' ? 'Select a cell, then type a digit.'
-               : def.input === 'map' ? 'Tap a cell to select its region, then choose a colour.'
+               : def.input === 'map' ? 'Drag a colour into a region to colour it, right-drag to stipple, or tap a cell to select its region, then choose a colour.'
                : def.input === 'mines' ? 'Reveal mode is on: tap a covered cell to reveal it, or switch to Flag mode to flag a cell.'
                : 'Tap a cell to play.'));
   }
