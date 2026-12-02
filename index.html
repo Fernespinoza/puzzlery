@@ -705,56 +705,12 @@
         }
         .app.in-game .toast { left: 50%; }
 
-        /* Game screens (landscape): the board goes on the LEFT,
-           sized off the viewport height so the WHOLE board fits in
-           one view without scrolling; the session bar (mode, timer,
-           best), action buttons, number pad / input buttons and the
-           status line form a column on the RIGHT. The title row and
-           the (default-collapsed) description header stay on top,
-           full width. Header rows are 1-4, the board spans the
-           side-column rows in column 1, and the side items stack
-           into column 2 in DOM order. */
-        .gamescreen {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
-          column-gap: 20px; row-gap: 4px;
-          align-content: start; min-height: 0;
-          padding: 8px 18px 14px;
-        }
-        .gamescreen > .backbtn { grid-column: 1 / -1; justify-self: start; }
-        .gamescreen > .g-titlerow { grid-column: 1 / -1; }
-        .gamescreen > .descbar { grid-column: 1 / -1; margin-bottom: 0; }
-        .gamescreen > .desc-body { grid-column: 1 / -1; max-height: 24dvh; overflow-y: auto; }
-        .gamescreen > .boardwrap,
-        .gamescreen > .twrap,
-        .gamescreen > #x-boardwrap {
-          grid-column: 1; grid-row: 5 / span 14;
-          justify-self: center; align-self: start; width: 100%;
-        }
-        .gamescreen > #sessionbar,
-        .gamescreen > #g-sessionbar,
-        .gamescreen > #x-sessionbar,
-        .gamescreen > .controls,
-        .gamescreen > #pad,
-        .gamescreen > #g-pad,
-        .gamescreen > #g-minesmodes,
-        .gamescreen > #x-monsters,
-        .gamescreen > #x-presetrow,
-        .gamescreen > #status,
-        .gamescreen > #g-status,
-        .gamescreen > #x-status,
-        .gamescreen > #seedid,
-        .gamescreen > #gameid,
-        .gamescreen > #g-seedid,
-        .gamescreen > #g-gameid,
-        .gamescreen > #x-seedid,
-        .gamescreen > #x-gameid,
-        .gamescreen > .kbd-hint { grid-column: 2; width: 100%; }
-        .gamescreen .game-title { margin-top: 2px; }
-        /* Square boards (Solo, most grid games) fit by height;
-           wider-than-tall boards come out shorter still. */
-        #board { width: min(100%, calc(100dvh - 200px)); margin: 0 auto; }
-        .twrap { width: min(100%, calc(100dvh - 200px)); margin: 0 auto; }
+        /* Game screens in this width band keep the stacked
+           portrait arrangement (base rules): board on top, controls
+           below. The board + right-bar layout needs more room and
+           lives in the (min-width: 1024px) landscape block below —
+           squeezing it in here is what made the board paint over
+           the controls column at high zoom. */
 
         /* Dashboard fills the pane: the daily card grows to take any
            height the Continue zone does not use. */
@@ -1006,6 +962,131 @@
         #statsDaily .sumline { font-size: 0.86rem; }
         /* The per-puzzle list is NOT two-up here: in landscape it is
            the single scrollable master column set in the 560px block. */
+      }
+
+      /* ---------- landscape game screens: board + right bar ----------
+         Wide landscape only; below 1024px the game screen keeps the
+         stacked portrait arrangement. The geometry follows the
+         Android app: the header rows (back, title, description bar)
+         span the full width; below them the board is CENTERED in
+         the left track and the control bar runs down the RIGHT,
+         flush to the screen edge — the bar's band is painted by the
+         gradient on .gamescreen itself (322px: two 150px button
+         tracks, the gaps between them, and the right inset), so the
+         bar meets the top of the screen with no gap column and the
+         board track can never reach under it.
+         Inside the bar: the action buttons flow two per row at the
+         top (the .controls wrapper is display:contents, so its
+         buttons are grid items of the screen grid), the input pad
+         is a 3-column grid, the preset / mode rows, hint and status
+         span the bar and wrap inside it, and Undo / Redo are pinned
+         side by side in row 18 — the bottom of the bar, level with
+         the bottom of the board (the board spans rows 4–17 with the
+         description collapsed, 5–18 with it expanded; row 18 is its
+         last row or the row right under it). The session bar (mode,
+         timer, best) sits in the board track UNDER the board, so
+         the timer reads at the bottom-right of the board pane, as
+         in the app. Placement is order-driven — grid auto-placement
+         follows order-modified document order: headers, then the
+         board, then the bar items, then the session bar, which so
+         always lands in the first free row of the board track,
+         right below the board, expanded description or not.
+         The raw seed / game-ID paragraphs are not shown in this
+         layout (the scripts still write them; they are display
+         only). Board cells drop the global 2rem button min-height
+         here: with aspect-ratio that floor made every cell at
+         least 32px, so a 30-wide board could not shrink below
+         960px, painted over the bar and forced the page to scroll
+         — the breakage this block replaces. */
+      @media (orientation: landscape) and (min-width: 1024px) {
+        .gamescreen {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 150px 150px;
+          column-gap: 10px; row-gap: 2px;
+          align-content: start; min-height: 0;
+          padding: 8px 12px 14px 18px;
+          background: linear-gradient(to right,
+            transparent calc(100% - 322px),
+            var(--surface-2) calc(100% - 322px));
+        }
+        .gamescreen > .backbtn { grid-column: 1 / -1; justify-self: start; order: -40; }
+        .gamescreen > .g-titlerow { grid-column: 1 / -1; order: -30; }
+        .gamescreen > .descbar { grid-column: 1 / -1; margin-bottom: 0; order: -25; }
+        .gamescreen > .desc-body { grid-column: 1 / -1; max-height: 24dvh; overflow-y: auto; order: -20; }
+        .gamescreen > .boardwrap,
+        .gamescreen > .twrap,
+        .gamescreen > #x-boardwrap {
+          grid-column: 1; grid-row: span 14;
+          justify-self: center; align-self: start; min-width: 0;
+          order: -10;
+        }
+        .gamescreen > .boardwrap { width: 100%; }
+        /* The board is capped by the viewport height (chrome above
+           and the session bar below accounted for) as well as by
+           its track, so the whole board fits in one view. */
+        .gamescreen > .twrap { width: min(100%, calc(100dvh - 270px)); }
+        .gamescreen > #x-boardwrap { width: auto; }
+        #board { width: min(100%, calc(100dvh - 270px)); margin: 0 auto; }
+        /* Session bar under the board: mode label at the left of
+           the board pane, timer + best at its bottom-right. */
+        .gamescreen > #sessionbar,
+        .gamescreen > #g-sessionbar,
+        .gamescreen > #x-sessionbar {
+          grid-column: 1; order: 10;
+          width: auto; min-width: 0; margin: 6px 0 0;
+        }
+        /* Action buttons: the wrapper dissolves so the buttons
+           flow two per row across the bar's two tracks. */
+        .gamescreen > .controls { display: contents; }
+        .gamescreen > .controls > button {
+          width: auto; min-width: 0; justify-self: stretch;
+          margin: 0 0 4px 10px; text-align: center;
+        }
+        /* Undo / Redo: pinned side by side at the bottom of the
+           bar (row 18 — see the block comment). */
+        .gamescreen > .controls > #undo,
+        .gamescreen > .controls > #g-undo,
+        .gamescreen > .controls > #x-undo { grid-column: 2; grid-row: 18; }
+        .gamescreen > .controls > #redo,
+        .gamescreen > .controls > #g-redo,
+        .gamescreen > .controls > #x-redo { grid-column: 3; grid-row: 18; }
+        /* Bar items spanning both tracks: the input pad, the
+           preset / mode rows, the keyboard hint and the status
+           line — all wrap inside the bar's width. */
+        .gamescreen > #pad,
+        .gamescreen > #g-pad,
+        .gamescreen > #g-minesmodes,
+        .gamescreen > #x-monsters,
+        .gamescreen > #x-presetrow,
+        .gamescreen > .kbd-hint,
+        .gamescreen > #status,
+        .gamescreen > #g-status,
+        .gamescreen > #x-status {
+          grid-column: 2 / -1; width: auto; min-width: 0;
+          padding-left: 10px; margin-left: 0; margin-right: 0;
+        }
+        /* The input pad is a 3-column grid inside the bar (the
+           !important beats the column count Solo's script sets
+           inline for its portrait pad). */
+        .gamescreen > #pad,
+        .gamescreen > #g-pad { grid-template-columns: repeat(3, 1fr) !important; }
+        .gamescreen > #status,
+        .gamescreen > #g-status,
+        .gamescreen > #x-status { overflow-wrap: break-word; }
+        /* The raw seed / game-ID lines stay off the game screen in
+           this layout. */
+        .gamescreen > #seedid,
+        .gamescreen > #gameid,
+        .gamescreen > #g-seedid,
+        .gamescreen > #g-gameid,
+        .gamescreen > #x-seedid,
+        .gamescreen > #x-gameid { display: none; }
+        .gamescreen .game-title { margin-top: 2px; }
+        /* Cells shrink freely in this layout (see the block
+           comment): no 32px floor under wide boards, and the
+           board's flex / grid chain can narrow to its track. */
+        .gamescreen .cell, .gamescreen .gcell { min-height: 0; min-width: 0; }
+        .gamescreen .midrow, .gamescreen #g-board { min-width: 0; }
       }
 
     </style>
@@ -5293,11 +5374,13 @@ else if (typeof define === 'function' && define['amd'])
     var def = session.def;
     var wrap = $('x-boardwrap');
     wrap.style.aspectRatio = s.w + ' / ' + s.h;
-    if (window.matchMedia('(orientation: landscape) and (min-width: 560px)').matches) {
-      /* Landscape game layout: the board sits in the left column —
-       * size it off the viewport height (minus the header rows) so
-       * the whole board fits in one view beside the controls. */
-      var availH = Math.max(140, window.innerHeight - 200);
+    if (window.matchMedia('(orientation: landscape) and (min-width: 1024px)').matches) {
+      /* Landscape game layout (wide): the board sits in the left
+       * track beside the right control bar — size it off the
+       * viewport height (minus the header rows and the session bar
+       * below the board, matching the CSS cap on the other boards)
+       * so the whole board fits in one view beside the bar. */
+      var availH = Math.max(140, window.innerHeight - 270);
       wrap.style.width = 'min(100%, ' + Math.round(availH * s.w / s.h) + 'px)';
     } else {
       wrap.style.width = (s.h > s.w ? 'min(94vw, 400px)' : 'min(94vw, 580px)');
