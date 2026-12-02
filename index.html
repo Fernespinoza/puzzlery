@@ -609,6 +609,46 @@
       #g-minesmodes button { font: inherit; font-size: 0.95rem; font-weight: 500; padding: 0.5rem 0.85rem; cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; min-height: 42px; }
       #g-minesmodes button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
       #g-minescount { font-weight: 600; }
+      /* ---------- sidebar parity extras (Android bar) ----------
+         Per-game play controls that mirror the Android app's
+         right-hand bar: the ⇄ input switch (touch <-> cursor),
+         special key/action buttons (Bridges #, Guess a, Net
+         shuffle, Dominosa digits, Undead Clear) and the cursor
+         arrow pads with their two action buttons (Black Box,
+         Flood, Inertia, Mines, Pattern, Slant, Tracks). Rendered
+         by each game view's script into .sideextras; in the wide
+         landscape layout the container becomes a bar item (see
+         the 1024px block), in portrait it sits between the board
+         and the controls with the same control set. */
+      .sideextras { display: flex; flex-direction: column; gap: 0.4rem; width: min(92vw, 450px); margin: 0.4rem 0 0; align-items: flex-start; }
+      .sideextras:empty { display: none; }
+      .sideextras .sx-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      .sideextras .sx-btn {
+        font: inherit; font-size: 0.95rem; font-weight: 500; padding: 0.5rem 0.85rem;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 999px; cursor: pointer; min-height: 44px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      }
+      .sideextras .sx-btn:active { transform: scale(0.96); }
+      .sideextras .sx-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      .sideextras .sx-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; width: 196px; }
+      .sideextras .sx-pad button {
+        font: inherit; font-size: 1.1rem; padding: 0.45rem 0; cursor: pointer;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 10px; min-height: 46px; line-height: 1.1;
+      }
+      .sideextras .sx-pad button:active { transform: scale(0.96); }
+      .sideextras .sx-pad .sx-sp { visibility: hidden; }
+      .sideextras .sx-digits { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      .sideextras .sx-digits button {
+        font: inherit; font-size: 1.05rem; width: 46px; padding: 0.45rem 0; cursor: pointer;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 10px; min-height: 46px;
+      }
+      /* Cursor input on: the current cell keeps a visible ring
+         even when it is not the focused element. */
+      .gamescreen.cursor-on .gcell.selected,
+      .gamescreen.cursor-on .xcell.sel { outline: 3px solid var(--flame); outline-offset: -3px; }
       .game-head { display: flex; align-items: center; gap: 8px; width: 100%; }
       .game-head .icon-btn { margin-left: auto; }
       /* Title row: game name plus the Daily tag when the board on
@@ -1096,6 +1136,7 @@
         .gamescreen > #pad,
         .gamescreen > #g-pad,
         .gamescreen > #g-minesmodes,
+        .gamescreen > .sideextras,
         .gamescreen > #x-monsters,
         .gamescreen > #x-presetrow,
         .gamescreen > .kbd-hint,
@@ -1110,6 +1151,11 @@
            inline for its portrait pad). */
         .gamescreen > #pad,
         .gamescreen > #g-pad { grid-template-columns: repeat(3, 1fr) !important; }
+        /* Sidebar extras fill the bar: switch / special buttons on
+           their own row, the cursor arrow pad at full bar width. */
+        .gamescreen > .sideextras { align-items: stretch; margin-top: 0; margin-bottom: 4px; }
+        .gamescreen > .sideextras .sx-pad { width: 100%; }
+        .gamescreen > .sideextras .sx-btn { justify-self: stretch; }
         .gamescreen > #status,
         .gamescreen > #g-status,
         .gamescreen > #x-status { overflow-wrap: break-word; margin-bottom: 64px; }
@@ -1342,6 +1388,7 @@
   <div class="winbanner" id="g-winbanner" role="status" hidden><span>Solved — well done!</span><button type="button" class="winbanner-x" aria-label="Dismiss celebration">✕</button></div>
 </div>
 
+<div id="g-side" class="sideextras" role="group" aria-label="Sidebar controls"></div>
 <div class="controls">
   <button id="g-newgame" type="button">New game</button>
   <button id="g-pencil" type="button" aria-pressed="false">Pencil: off</button>
@@ -1355,6 +1402,7 @@
   <span id="g-minescount"></span>
 </div>
 <div id="g-pad" role="group" aria-label="Number pad"></div>
+<div id="g-side2" class="sideextras" role="group" aria-label="Sidebar controls"></div>
 <p class="webnote kbd-hint">On a computer: click to play, arrow keys move, type numbers where the puzzle takes them. Right-click does the second action &mdash; flag in Mines, mark in Pattern and Light Up, reverse cycle in Magnets. Ctrl+Z undo &middot; Ctrl+Y redo &middot; N new game.</p>
 <p id="g-status" role="status" aria-live="polite"></p>
 <p id="g-seedid"></p>
@@ -1385,6 +1433,7 @@
   <div id="x-overlay"></div>
   <div class="winbanner" id="x-winbanner" role="status" hidden><span>Solved — well done!</span><button type="button" class="winbanner-x" aria-label="Dismiss celebration">✕</button></div>
 </div>
+<div id="x-side" class="sideextras" role="group" aria-label="Sidebar controls"></div>
 <div class="controls">
   <button id="x-newgame" type="button">New game</button>
   <button id="x-restart" type="button">Restart</button>
@@ -4185,6 +4234,154 @@ else if (typeof define === 'function' && define['amd'])
     padEl.innerHTML = '';
     padEl.hidden = true;
   }
+
+  /* ---- sidebar parity (Android right-hand bar) ----
+   * Which play controls each game's bar holds, transcribed from
+   * the Android app: the ⇄ switch (touch <-> cursor input) where
+   * Android shows one, and the cursor arrow pad with its two
+   * action buttons for Mines (flag / reveal) and Pattern (fill /
+   * mark). Keen, Towers and Unequal have no switch and no pad in
+   * the app — their bars are just the digit pad, Clear and the
+   * pencil toggle, which the web bar already has. Undo / Redo
+   * stay pinned at the bottom of the bar (web rule), not up
+   * under the switch as Android orders them. */
+  const SIDE_CFG = {
+    keen: {}, towers: {}, unequal: {},
+    filling: { sw: true },
+    map: { sw: true },
+    mines: { sw: true, swOn: true, pad: 'mines' },
+    pattern: { sw: true, pad: 'pattern' },
+    singles: { sw: true },
+    lightup: { sw: true },
+    magnets: { sw: true }
+  };
+  let cursorMode = false, sideBuiltFor = '';
+  function setCursorMode(on, announce) {
+    cursorMode = on;
+    view.classList.toggle('cursor-on', on);
+    const btn = view.querySelector('.sx-switch');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = '⇄ Cursor input: ' + (on ? 'on' : 'off');
+    }
+    if (on) {
+      if (!selected) selected = [0, 0];
+      render();
+      if (cells[selected[1] * builtW + selected[0]])
+        cells[selected[1] * builtW + selected[0]].focus();
+      if (announce) say('Cursor input on. Move with the arrow buttons or arrow keys, then use the pad or tap a square.');
+    } else if (announce) say('Cursor input off. Tap squares to play.');
+  }
+  function sideMove(dx, dy) {
+    if (!selected) selected = [0, 0];
+    const nx = Math.min(builtW - 1, Math.max(0, selected[0] + dx));
+    const ny = Math.min(builtH - 1, Math.max(0, selected[1] + dy));
+    selected = [nx, ny];
+    render();
+    announceCell(nx, ny);
+    if (cells[ny * builtW + nx]) cells[ny * builtW + nx].focus();
+  }
+  function buildSide() {
+    const cfg = SIDE_CFG[curGame];
+    if (!cfg || sideBuiltFor === curGame) return;
+    sideBuiltFor = curGame;
+    /* Filling's switch sits AFTER its digit pad + Clear in the
+     * Android bar, so it renders into the post-pad container;
+     * every other game's extras render before the controls. */
+    const elMain = document.getElementById('g-side');
+    const elPost = document.getElementById('g-side2');
+    elMain.innerHTML = '';
+    elPost.innerHTML = '';
+    const el = curGame === 'filling' ? elPost : elMain;
+    cursorMode = !!cfg.swOn;
+    view.classList.toggle('cursor-on', cursorMode);
+    if (curGame === 'map') {
+      /* Android Map's bar opens with two note-icon buttons
+       * labelled "1" and "C": region numbers and colour cycling. */
+      const mrow = document.createElement('div');
+      mrow.className = 'sx-row';
+      const b1 = document.createElement('button');
+      b1.type = 'button'; b1.className = 'sx-btn';
+      b1.textContent = '▤ 1';
+      b1.setAttribute('aria-label', 'Show or hide region numbers');
+      b1.setAttribute('aria-pressed', 'false');
+      b1.addEventListener('click', () => {
+        toggleMapNumbers();
+        b1.setAttribute('aria-pressed', String(mapShowNumbers));
+      });
+      const bC = document.createElement('button');
+      bC.type = 'button'; bC.className = 'sx-btn';
+      bC.textContent = '▤ C';
+      bC.setAttribute('aria-label', 'Cycle the selected region\u2019s colour');
+      bC.addEventListener('click', () => {
+        if (!selected || !mapRegionOf || !mapRegionColour) {
+          say('Select a region first.'); return;
+        }
+        const reg = mapRegionOf[selected[1] * builtW + selected[0]];
+        const cur = mapRegionColour.get(reg);
+        setMapColour(cur === undefined || cur < 0 ? 0 : (cur + 1) % 4);
+      });
+      mrow.appendChild(b1); mrow.appendChild(bC);
+      el.appendChild(mrow);
+    }
+    if (cfg.sw) {
+      const row = document.createElement('div');
+      row.className = 'sx-row';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sx-btn sx-switch';
+      b.setAttribute('aria-pressed', String(cursorMode));
+      b.textContent = '⇄ Cursor input: ' + (cursorMode ? 'on' : 'off');
+      b.setAttribute('aria-label', 'Toggle cursor (keyboard) input mode');
+      b.addEventListener('click', () => setCursorMode(!cursorMode, true));
+      row.appendChild(b);
+      el.appendChild(row);
+    }
+    if (cfg.pad) {
+      const pad = document.createElement('div');
+      pad.className = 'sx-pad';
+      pad.setAttribute('role', 'group');
+      pad.setAttribute('aria-label', 'Cursor pad');
+      const mk = (glyph, label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = glyph;
+        b.setAttribute('aria-label', label);
+        b.addEventListener('click', fn);
+        return b;
+      };
+      const needSel = () => {
+        if (selected) return true;
+        const ae = document.activeElement;
+        if (ae && ae.classList && ae.classList.contains('gcell')) {
+          selected = [+ae.dataset.x, +ae.dataset.y]; return true;
+        }
+        say('Select a cell first.'); return false;
+      };
+      if (cfg.pad === 'mines') {
+        pad.appendChild(mk('⚑', 'Flag the selected square as a mine', () => flagSelected()));
+        pad.appendChild(mk('↑', 'Move cursor up', () => sideMove(0, -1)));
+        pad.appendChild(mk('□', 'Reveal the selected square', () => {
+          if (!needSel()) return;
+          setMinesMode('reveal', false);
+          tapCell(selected[0], selected[1]);
+        }));
+      } else { /* pattern: empty square left of the arrows, filled
+                * square right of them, as in the Android bar */
+        pad.appendChild(mk('□', 'Mark the selected square as empty', () => {
+          if (needSel()) rightTapCell(selected[0], selected[1]);
+        }));
+        pad.appendChild(mk('↑', 'Move cursor up', () => sideMove(0, -1)));
+        pad.appendChild(mk('■', 'Fill the selected square', () => {
+          if (needSel()) tapCell(selected[0], selected[1]);
+        }));
+      }
+      pad.appendChild(mk('←', 'Move cursor left', () => sideMove(-1, 0)));
+      pad.appendChild(mk('↓', 'Move cursor down', () => sideMove(0, 1)));
+      pad.appendChild(mk('→', 'Move cursor right', () => sideMove(1, 0)));
+      el.appendChild(pad);
+    }
+  }
   function paintClueStrips() {
     let strips = null, stacked = false;
     if (curGame === 'towers' && towersClues) {
@@ -4350,6 +4547,7 @@ else if (typeof define === 'function' && define['amd'])
       rebuildDigitPad(curGame === 'filling' ? fillingMax : w);
     else if (def.input === 'map') rebuildMapPad();
     else hidePad();
+    buildSide();
     const modesEl = document.getElementById('g-minesmodes');
     if (curGame === 'mines') {
       modesEl.hidden = false;
@@ -5760,6 +5958,7 @@ else if (typeof define === 'function' && define['amd'])
       buildGrid(s, g);
       buildOverlay(s, g);
     }
+    buildXSide();
     /* controls + status */
     $('x-undo').disabled = !s.canUndo;
     $('x-redo').disabled = !s.canRedo;
@@ -6148,6 +6347,208 @@ else if (typeof define === 'function' && define['amd'])
     bankTimer(); pzEmit(false);
     document.dispatchEvent(new CustomEvent('puzzlery-home'));
   });
+
+  /* ---- sidebar parity (Android right-hand bar) ----
+   * The control set each game's bar holds in the Android app,
+   * above the web bar's pinned Undo / Redo: special key buttons
+   * first (Bridges #, Guess a, Net shuffle — each sends the same
+   * key to the engine the Android button sends), Dominosa's
+   * digit keys, Undead's Clear key, the ⇄ switch (touch <->
+   * cursor input; Mines-style highlight games Sixteen and Slant
+   * start with it on, as in the app), and the cursor arrow pads
+   * whose side buttons are the game's two click actions on the
+   * cursor square (Black Box mark/fire, Flood flood, Slant's two
+   * diagonals, Tracks lay/mark) — Inertia gets the full 8-way
+   * pad and no switch, as in the app. Cube, Fifteen, Flip and
+   * Pegs have no switch and no pad in the app, so their bars
+   * stay Undo / Redo only. */
+  var X_SIDE = {
+    blackbox: { sw: 1, pad: 'bb' },
+    bridges: { keys: [{ g: '#', label: 'Grid (#) key', code: 35 }], sw: 1 },
+    cube: {},
+    dominosa: { digits: 6, sw: 1 },
+    fifteen: {}, flip: {},
+    flood: { pad: 'flood' },
+    galaxies: { sw: 1 },
+    guess: { keys: [{ g: 'a', label: 'Letter a key', code: 65 }], sw: 1 },
+    inertia: { pad: 'inertia' },
+    loopy: { sw: 1 }, mosaic: { sw: 1 },
+    net: { keys: [{ g: '⤨', label: 'Jumble (shuffle) key', code: 106 }], sw: 1 },
+    netslide: { sw: 1 }, palisade: { sw: 1 }, pearl: { sw: 1 },
+    pegs: {}, range: { sw: 1 }, rect: { sw: 1 }, samegame: { sw: 1 },
+    signpost: { sw: 1 }, sixteen: { sw: 1, swOn: 1 },
+    slant: { sw: 1, swOn: 1, pad: 'slant' },
+    tents: { sw: 1 }, tracks: { sw: 1, pad: 'tracks' },
+    twiddle: { sw: 1 }, undead: { clearBtn: 1 },
+    unruly: { sw: 1 }, untangle: { sw: 1 }
+  };
+  var xCursorMode = false, xSideBuiltFor = '';
+  function xCurCell() {
+    if (!session || !session.geom) return null;
+    if (session.sel) return session.sel;
+    var g = session.geom, idx = session.focusIdx || 0;
+    return [idx % g.cols, Math.floor(idx / g.cols)];
+  }
+  function xFocusCell(cx, cy) {
+    if (!session || !session.geom) return;
+    var nb = $('x-board').querySelector('[data-ci="' + (cy * session.geom.cols + cx) + '"]');
+    if (nb) nb.focus();
+  }
+  function xSetCursor(on, announce) {
+    xCursorMode = on;
+    view.classList.toggle('cursor-on', on);
+    var btn = document.querySelector('#x-side .sx-switch');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(on));
+      btn.textContent = '⇄ Cursor input: ' + (on ? 'on' : 'off');
+    }
+    if (on) {
+      var c = xCurCell();
+      if (c) xFocusCell(c[0], c[1]); else $('x-canvas').focus();
+      if (announce) say('Cursor input on. Move with the arrow buttons or arrow keys.');
+    } else if (announce) say('Cursor input off. Tap squares to play.');
+  }
+  function xMove(dx, dy) {
+    var c = xCurCell();
+    if (!c || !session.geom) return;
+    var nx = Math.min(session.geom.cols - 1, Math.max(0, c[0] + dx));
+    var ny = Math.min(session.geom.rows - 1, Math.max(0, c[1] + dy));
+    session.focusIdx = ny * session.geom.cols + nx;
+    xFocusCell(nx, ny);
+  }
+  function xClickAt(cx, cy, btn) {
+    if (!session || session.completed || !session.geom) return;
+    var cc = cellCentre(session.geom, cx, cy);
+    doMove(function () { api.clickPx(Math.round(cc[0]), Math.round(cc[1]), btn); });
+  }
+  function xPadAct(btn) {
+    var c = xCurCell();
+    if (!c) { say('Select a square first.'); return; }
+    xClickAt(c[0], c[1], btn);
+  }
+  function buildXSide() {
+    if (!session) return;
+    var engine = session.engine;
+    if (xSideBuiltFor === engine) return;
+    xSideBuiltFor = engine;
+    var cfg = X_SIDE[engine] || {};
+    var el = $('x-side');
+    el.innerHTML = '';
+    xCursorMode = !!cfg.swOn;
+    view.classList.toggle('cursor-on', xCursorMode);
+    function row() { var r = document.createElement('div'); r.className = 'sx-row'; el.appendChild(r); return r; }
+    function btn(parent, glyph, label, fn, pressed) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sx-btn';
+      b.textContent = glyph;
+      b.setAttribute('aria-label', label);
+      if (pressed != null) b.setAttribute('aria-pressed', String(pressed));
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    }
+    if (cfg.keys) {
+      var kr = row();
+      cfg.keys.forEach(function (k) {
+        btn(kr, k.g, k.label, function () {
+          if (!session || session.completed) return;
+          doMove(function () { api.key(k.code); });
+        });
+      });
+    }
+    if (cfg.digits != null) {
+      var dg = document.createElement('div');
+      dg.className = 'sx-digits';
+      dg.setAttribute('role', 'group');
+      dg.setAttribute('aria-label', 'Number keys');
+      for (var v = 0; v <= cfg.digits; v++) {
+        (function (n) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = String(n);
+          b.setAttribute('aria-label', 'Number key ' + n);
+          b.addEventListener('click', function () {
+            if (!session || session.completed) return;
+            doMove(function () { api.key(48 + n); });
+          });
+          dg.appendChild(b);
+        })(v);
+      }
+      el.appendChild(dg);
+    }
+    if (cfg.clearBtn) {
+      var cr = row();
+      btn(cr, 'Clear', 'Clear the selected square', function () {
+        if (!session || session.completed) return;
+        doMove(function () { api.key(8); });
+      });
+    }
+    if (cfg.sw) {
+      var sr = row();
+      var swb = btn(sr, '⇄ Cursor input: ' + (xCursorMode ? 'on' : 'off'),
+        'Toggle cursor (keyboard) input mode',
+        function () { xSetCursor(!xCursorMode, true); }, xCursorMode);
+      swb.classList.add('sx-switch');
+    }
+    if (cfg.pad) {
+      var pad = document.createElement('div');
+      pad.className = 'sx-pad';
+      pad.setAttribute('role', 'group');
+      pad.setAttribute('aria-label', 'Cursor pad');
+      function pk(glyph, label, fn) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = glyph;
+        b.setAttribute('aria-label', label);
+        b.addEventListener('click', fn);
+        pad.appendChild(b); return b;
+      }
+      function spacer() {
+        var s = document.createElement('span');
+        s.className = 'sx-sp'; pad.appendChild(s);
+      }
+      function arrows() {
+        pk('←', 'Move cursor left', function () { xMove(-1, 0); });
+        pk('↓', 'Move cursor down', function () { xMove(0, 1); });
+        pk('→', 'Move cursor right', function () { xMove(1, 0); });
+      }
+      if (cfg.pad === 'inertia') {
+        var dirs = [[-1, -1, '↖', 'Roll up-left'], [0, -1, '↑', 'Roll up'], [1, -1, '↗', 'Roll up-right'],
+                    [-1, 0, '←', 'Roll left'], null, [1, 0, '→', 'Roll right'],
+                    [-1, 1, '↙', 'Roll down-left'], [0, 1, '↓', 'Roll down'], [1, 1, '↘', 'Roll down-right']];
+        dirs.forEach(function (d) {
+          if (!d) { spacer(); return; }
+          pk(d[2], d[3], function () {
+            var c = xCurCell();
+            if (!c || !session.geom) return;
+            var tx = c[0] + d[0], ty = c[1] + d[1];
+            if (tx < 0 || ty < 0 || tx >= session.geom.cols || ty >= session.geom.rows) return;
+            xClickAt(tx, ty, 0);
+          });
+        });
+      } else if (cfg.pad === 'bb') {
+        pk('●', 'Mark a ball, or fire a ray from an edge square', function () { xPadAct(0); });
+        pk('↑', 'Move cursor up', function () { xMove(0, -1); });
+        pk('□', 'Second action on the selected square', function () { xPadAct(1); });
+        arrows();
+      } else if (cfg.pad === 'flood') {
+        pk('⤢', 'Flood with the colour of the selected square', function () { xPadAct(0); });
+        pk('↑', 'Move cursor up', function () { xMove(0, -1); });
+        spacer();
+        arrows();
+      } else if (cfg.pad === 'slant') {
+        pk('╲', 'Place a backslash diagonal on the selected square', function () { xPadAct(0); });
+        pk('↑', 'Move cursor up', function () { xMove(0, -1); });
+        pk('╱', 'Place a slash diagonal on the selected square', function () { xPadAct(1); });
+        arrows();
+      } else if (cfg.pad === 'tracks') {
+        pk('┼', 'Lay track on the selected square', function () { xPadAct(0); });
+        pk('↑', 'Move cursor up', function () { xMove(0, -1); });
+        pk('✕', 'Mark the selected square as no track', function () { xPadAct(1); });
+        arrows();
+      }
+      el.appendChild(pad);
+    }
+  }
 
   /* ---------------- controls ---------------- */
   $('x-newgame').addEventListener('click', function () { if (session) startNew(session.paramsSel, session.presetLabel); });
