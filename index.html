@@ -3381,7 +3381,22 @@ else if (typeof define === 'function' && define['amd'])
   const pencilBtn = document.getElementById('g-pencil');
   const padEl = document.getElementById('g-pad');
 
-  const MAP_COLOUR_NAMES = ['Brown', 'Sand', 'Green', 'Dark brown'];
+  const MAP_COLOUR_NAMES = ['Red', 'Green', 'Blue', 'Yellow'];
+  /* Map palette: the Android app's VIVID set (map.c's
+   * VIVID_COLOURS block, enabled in Android builds) — Fernando's
+   * call, Dec 4 2026: web Map matches the app, not Tatham's muted
+   * site palette. Colour 0 #A02822, 1 #4AB24A, 2 #52B0C9,
+   * 3 #B5B219. The engine classifies regions by palette INDEX
+   * (2-5), never by RGB, so overriding the displayed RGB for
+   * indices 2-5 changes only the paint — board fills, pad
+   * swatches and stipple dots — while grid/text (indices 0-1)
+   * and the engine's error colours stay exactly as defined. */
+  const MAP_VIVID = [[160, 40, 34], [74, 178, 74], [82, 176, 201], [181, 178, 25]];
+  function mapDisplayColours() {
+    const cols = api ? api.colours().slice() : [];
+    for (let k = 0; k < 4; k++) cols[k + 2] = MAP_VIVID[k];
+    return cols;
+  }
   const DEFS = {
     keen: { name: 'Keen', sizeLabel: '6×6', input: 'digit', enginePencil: true,
       desc: 'Fill the grid so every row and column contains 1–6 ' +
@@ -4213,7 +4228,7 @@ else if (typeof define === 'function' && define['amd'])
     padKey = 'map';
     padEl.hidden = false;
     padEl.innerHTML = '';
-    const cols = api ? api.colours() : [];
+    const cols = mapDisplayColours();
     for (let v = 1; v <= 4; v++) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -4560,7 +4575,7 @@ else if (typeof define === 'function' && define['amd'])
     } else modesEl.hidden = true;
     boardEl.setAttribute('aria-label',
       def.name + ' board, ' + w + ' by ' + h);
-    const mapCols = curGame === 'map' ? api.colours() : null;
+    const mapCols = curGame === 'map' ? mapDisplayColours() : null;
     for (let i = 0; i < w * h; i++) {
       const c = model.cells[i], el = cells[i];
       const x = i % w, y = (i / w) | 0;
