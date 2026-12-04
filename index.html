@@ -567,7 +567,7 @@
       .midrow { display: flex; align-items: stretch; }
       .cluecol { display: none; flex-direction: column; justify-content: space-around; width: 2rem; text-align: center; font-weight: 600; font-size: 1.05rem; }
       .cluecol.on { display: flex; }
-      #g-board { display: grid; flex: 1 1 auto; border: 3px solid var(--cell-strong); background: var(--cell-bg); }
+      #g-board { display: grid; flex: 1 1 auto; border: 3px solid var(--cell-strong); background: var(--cell-bg); position: relative; }
       .gcell { position: relative; aspect-ratio: 1; font-size: 1.25rem; border: 1px solid var(--cell-line); background: var(--cell-bg); color: var(--cell-ink); cursor: pointer; padding: 0; line-height: 1; }
       .gcell.given { font-weight: 700; color: var(--cell-given); }
       .gcell.user { color: var(--cell-user); }
@@ -579,6 +579,17 @@
        * region-number overlay toggled by L. */
       .gcell .gstip { position: absolute; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
       .gcell .gregnum { position: absolute; top: 0; left: 2px; font-size: 0.62rem; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+      /* Map vector layer (OG look): one merged SVG shape per region
+       * under a fully transparent button grid. The SVG paints region
+       * fills, inter-region borders only (no internal cell lines),
+       * stipples clipped to their region, region numbers, and the
+       * selection / focus region outlines. The buttons keep all
+       * input, focus and aria behaviour but paint nothing. */
+      #g-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+      #g-board.map-mode .gcell { z-index: 1; }
+      .gcell.mapcell { background: transparent; border-color: transparent; color: transparent; }
+      .gcell.mapcell.selected, .gcell.mapcell:focus-visible,
+      .gamescreen.cursor-on .gcell.mapcell.selected { outline: none; }
       .gpencil { font-size: 0.62rem; color: var(--ink-2); letter-spacing: 0.08em; }
       .gsign { position: absolute; font-size: 0.72rem; font-weight: 700; color: var(--cell-ink); line-height: 1; }
       .gsign.r { right: 1px; top: 50%; transform: translateY(-50%); }
@@ -3759,6 +3770,7 @@ else if (typeof define === 'function' && define['amd'])
   let mapShowNumbers = false, mapCursor = [0, 0], mapKbDrag = 0;
   let mapCursorLive = false;
   let mapDrag = null, mapSuppressTap = false;
+  let mapSvgEl = null, mapLastModel = null;
   let singlesDigits = {};
   let minesInfo = null, minesMode = 'reveal';
 
@@ -4528,10 +4540,133 @@ else if (typeof define === 'function' && define['amd'])
     return where;
   }
 
+  /* ---- Map vector layer (the OG look) ----
+   * Tatham's Map is drawn as vector shapes: each region is ONE
+   * solid merged shape and only the borders BETWEEN regions (plus
+   * the outer edge) are stroked — the square-cell grid is never
+   * drawn. The page mirrors that with a single SVG under the
+   * button grid: per region, one path whose subpaths are the
+   * region's squares (fills merge visually into the solid shape),
+   * plus one borders path built ONLY from edges whose neighbour
+   * cell belongs to a different region or is off-board. Stipples
+   * are circles clipped to their region's fill path, region
+   * numbers are SVG text at the region's first cell, and the
+   * selection / focus indication is an outline of the region's
+   * merged border path — the DOM buttons above stay fully
+   * transparent and keep every input behaviour unchanged. */
+  function mapRegionFillD(reg) {
+    let d = '';
+    for (let i = 0; i < mapRegionOf.length; i++) {
+      if (mapRegionOf[i] !== reg) continue;
+      const x = i % builtW, y = (i / builtW) | 0;
+      d += 'M' + x + ' ' + y + 'h1v1h-1Z';
+    }
+    return d;
+  }
+  function mapRegionBorderD(reg) {
+    const w = builtW, h = builtH;
+    let d = '';
+    for (let i = 0; i < mapRegionOf.length; i++) {
+      if (mapRegionOf[i] !== reg) continue;
+      const x = i % w, y = (i / w) | 0;
+      if (x === 0 || mapRegionOf[i - 1] !== reg) d += 'M' + x + ' ' + y + 'V' + (y + 1);
+      if (x === w - 1 || mapRegionOf[i + 1] !== reg) d += 'M' + (x + 1) + ' ' + y + 'V' + (y + 1);
+      if (y === 0 || mapRegionOf[i - w] !== reg) d += 'M' + x + ' ' + y + 'H' + (x + 1);
+      if (y === h - 1 || mapRegionOf[i + w] !== reg) d += 'M' + x + ' ' + (y + 1) + 'H' + (x + 1);
+    }
+    return d;
+  }
+  function ensureMapLayer() {
+    if (curGame === 'map') {
+      boardEl.classList.add('map-mode');
+      if (!mapSvgEl || !boardEl.contains(mapSvgEl)) {
+        mapSvgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        mapSvgEl.id = 'g-map-svg';
+        mapSvgEl.setAttribute('aria-hidden', 'true');
+        mapSvgEl.setAttribute('preserveAspectRatio', 'none');
+        boardEl.insertBefore(mapSvgEl, boardEl.firstChild);
+      }
+      mapSvgEl.setAttribute('viewBox', '0 0 ' + builtW + ' ' + builtH);
+    } else {
+      boardEl.classList.remove('map-mode');
+      if (mapSvgEl) { mapSvgEl.remove(); mapSvgEl = null; }
+      mapLastModel = null;
+    }
+  }
+  function paintMapVector() {
+    if (!mapSvgEl || !boardEl.contains(mapSvgEl)) return;
+    if (!mapRegionOf || !mapLastModel || !mapFirstCell) return;
+    const w = builtW, h = builtH;
+    const cols = mapDisplayColours();
+    const nreg = mapFirstCell.length;
+    let defs = '', body = '';
+    const fillD = [];
+    for (let reg = 0; reg < nreg; reg++) {
+      const d = mapRegionFillD(reg);
+      fillD.push(d);
+      const ci = mapRegionColour ? mapRegionColour.get(reg) : -1;
+      const fill = (ci !== undefined && ci >= 0 && cols[ci + 2])
+        ? 'rgb(' + cols[ci + 2].join(',') + ')' : 'var(--cell-bg)';
+      body += '<path d="' + d + '" style="fill:' + fill + '" stroke="none"/>';
+      defs += '<clipPath id="mapclip' + reg + '"><path d="' + d + '"/></clipPath>';
+    }
+    /* Inter-region borders + outer edge, each drawn once. */
+    let bd = '';
+    for (let i = 0; i < w * h; i++) {
+      const x = i % w, y = (i / w) | 0, reg = mapRegionOf[i];
+      if (x === 0) bd += 'M0 ' + y + 'V' + (y + 1);
+      if (y === 0) bd += 'M' + x + ' 0H' + (x + 1);
+      if (x === w - 1 || mapRegionOf[i + 1] !== reg) bd += 'M' + (x + 1) + ' ' + y + 'V' + (y + 1);
+      if (y === h - 1 || mapRegionOf[i + w] !== reg) bd += 'M' + x + ' ' + (y + 1) + 'H' + (x + 1);
+    }
+    body += '<path d="' + bd + '" fill="none" stroke="#111" stroke-width="0.12" stroke-linecap="square"/>';
+    /* Stipples: the engine's dots at their in-cell offsets,
+     * clipped to the region shape so a dot never crosses a border. */
+    const stipByReg = new Map();
+    for (let i = 0; i < w * h; i++) {
+      const c = mapLastModel.cells[i];
+      if (!c.stip || !c.stip.length) continue;
+      const reg = mapRegionOf[i], x = i % w, y = (i / w) | 0;
+      let s = stipByReg.get(reg) || '';
+      for (const d of c.stip) {
+        const rgb = cols[d.c + 2];
+        if (!rgb) continue;
+        s += '<circle cx="' + (x + d.fx).toFixed(3) + '" cy="' + (y + d.fy).toFixed(3) +
+             '" r="0.15" style="fill:rgb(' + rgb.join(',') + ')" stroke="rgba(0,0,0,0.35)" stroke-width="0.03"/>';
+      }
+      stipByReg.set(reg, s);
+    }
+    for (const [reg, s] of stipByReg)
+      if (s) body += '<g clip-path="url(#mapclip' + reg + ')">' + s + '</g>';
+    /* Focus + selection: outline the region's merged border path. */
+    const selReg = (selected && mapRegionOf)
+      ? mapRegionOf[selected[1] * w + selected[0]] : -1;
+    let focReg = -1;
+    const ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains('gcell') && boardEl.contains(ae))
+      focReg = mapRegionOf[(+ae.dataset.y) * w + (+ae.dataset.x)];
+    if (focReg >= 0 && focReg !== selReg)
+      body += '<path d="' + mapRegionBorderD(focReg) + '" fill="none" style="stroke:var(--cell-user)" stroke-width="0.16" stroke-linecap="square"/>';
+    if (selReg >= 0)
+      body += '<path d="' + fillD[selReg] + '" style="fill:rgba(224,123,0,0.16)" stroke="none"/>' +
+              '<path d="' + mapRegionBorderD(selReg) + '" fill="none" stroke="#e07b00" stroke-width="0.18" stroke-linecap="square"/>';
+    /* Region numbers (L toggle) at each region's first cell. */
+    if (mapShowNumbers) {
+      for (let reg = 0; reg < nreg; reg++) {
+        const fi = mapFirstCell[reg];
+        if (fi < 0) continue;
+        const x = fi % w, y = (fi / w) | 0;
+        body += '<text x="' + (x + 0.08) + '" y="' + (y + 0.36) + '" font-size="0.42" font-weight="700" fill="#ffffff" style="paint-order:stroke;stroke:rgba(0,0,0,0.65);stroke-width:0.08">' + (reg + 1) + '</text>';
+      }
+    }
+    mapSvgEl.innerHTML = '<defs>' + defs + '</defs>' + body;
+  }
+
   function render() {
     const s = api.state();
     lastState = s;
     if (s.cols !== builtW || s.rows !== builtH) buildBoard(s.cols, s.rows);
+    ensureMapLayer();
     const w = s.cols, h = s.rows;
     const idStr = api.id();
     if (idStr !== lastGameId) {
@@ -4620,31 +4755,10 @@ else if (typeof define === 'function' && define['amd'])
           el.style.borderBottom = '3px solid #111';
       }
       if (curGame === 'map' && mapRegionOf) {
-        if (x < w - 1 && mapRegionOf[i + 1] !== mapRegionOf[i])
-          el.style.borderRight = '3px solid #111';
-        if (y < h - 1 && mapRegionOf[i + w] !== mapRegionOf[i])
-          el.style.borderBottom = '3px solid #111';
-        const colIdx = mapRegionColour ? mapRegionColour.get(mapRegionOf[i]) : -1;
-        if (colIdx >= 0 && mapCols && mapCols[colIdx + 2])
-          el.style.background = 'rgb(' + mapCols[colIdx + 2].join(',') + ')';
-        if (c.stip) for (const d of c.stip) {
-          const dot = document.createElement('span');
-          dot.className = 'gstip';
-          dot.setAttribute('aria-hidden', 'true');
-          if (mapCols && mapCols[d.c + 2])
-            dot.style.background = 'rgb(' + mapCols[d.c + 2].join(',') + ')';
-          dot.style.left = (d.fx * 100).toFixed(1) + '%';
-          dot.style.top = (d.fy * 100).toFixed(1) + '%';
-          el.appendChild(dot);
-        }
-        if (mapShowNumbers && mapFirstCell &&
-            mapFirstCell[mapRegionOf[i]] === i) {
-          const num = document.createElement('span');
-          num.className = 'gregnum';
-          num.setAttribute('aria-hidden', 'true');
-          num.textContent = String(mapRegionOf[i] + 1);
-          el.appendChild(num);
-        }
+        /* Vector look: the button paints nothing — fills, borders,
+         * stipples and numbers all live in the SVG layer painted
+         * by paintMapVector() after this loop. */
+        cls += ' mapcell';
       }
       /* Cell face per game family. */
       if (curGame === 'pattern') {
@@ -4685,6 +4799,7 @@ else if (typeof define === 'function' && define['amd'])
         (selected && selected[0] === x && selected[1] === y ? ' selected' : '');
       el.setAttribute('aria-label', cellLabel(x, y, c));
     }
+    if (curGame === 'map') { mapLastModel = model; paintMapVector(); }
     document.getElementById('g-undo').disabled = !s.canUndo;
     document.getElementById('g-redo').disabled = !s.canRedo;
     document.getElementById('g-gameid').textContent = 'Game: ' + idStr;
@@ -5033,6 +5148,14 @@ else if (typeof define === 'function' && define['amd'])
    * drag-from-outside. Listening only on the board could never
    * produce a boundary start, because a press on the board always
    * lands inside its own rectangle and maps to a cell. */
+  /* Tab focus alone (no selection change) still needs its
+   * region outline in the vector layer: repaint on focus moves. */
+  boardEl.addEventListener('focusin', () => {
+    if (curGame === 'map') paintMapVector();
+  });
+  boardEl.addEventListener('focusout', () => {
+    if (curGame === 'map') setTimeout(paintMapVector, 0);
+  });
   view.addEventListener('pointerdown', (ev) => {
     if (curGame !== 'map') return;
     /* A fresh press: if a previous drag's trailing click never
