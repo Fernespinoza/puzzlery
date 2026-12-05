@@ -1,10 +1,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- Four arrows out of a centre: the Pan (move the board) glyph (tinted at runtime). -->
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Material Symbols (Apache 2.0), filled; pathData translated
+         from the sheet's viewBox "0 -960 960 960" (see
+         hidden_files/translate_vectors.py). -->
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M12,2 L15.5,6.5 L13.5,6.5 L13.5,10.5 L17.5,10.5 L22,12 L17.5,13.5 L13.5,13.5 L13.5,17.5 L15.5,17.5 L12,22 L8.5,17.5 L10.5,17.5 L10.5,13.5 L6.5,13.5 L2,12 L6.5,10.5 L10.5,10.5 L10.5,6.5 L8.5,6.5 Z" />
+        android:fillColor="?attr/colorControlNormal"
+        android:pathData="M480 880 317 717l44-44 89 89v-189h60v189l89-89 44 44L480 880ZM238 638 80 480l159-159 44 44-85 85h189v60H198l84 84-44 44Zm484 0-44-44 84-84H574v-60h188l-84-84 44-44 158 158-158 158ZM450 386v-188l-84 84-44-44 158-158 158 158-44 44-84-84v188h-60Z" />
 </vector>

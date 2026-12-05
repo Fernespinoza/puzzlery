@@ -58,4 +58,13 @@
 		<item>@string/chooserStyleGrid</item>
 		<item>@string/chooserStyleGridNames</item>
 	</array>
+	<array name="sidebarSides">
+		<item>left</item>
+		<item>right</item>
+	</array>
+	<string name="sidebarSideDefaultValue" translatable="false">left</string>
+	<array name="sidebarSideDescs">
+		<item>@string/sidebarSideLeft</item>
+		<item>@string/sidebarSideRight</item>
+	</array>
 </resources>

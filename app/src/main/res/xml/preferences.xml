@@ -16,6 +16,22 @@
 			app:iconSpaceReserved="false"
 			app:useSimpleSummaryProvider="true" />
 
+		<SwitchPreferenceCompat
+			android:defaultValue="true"
+			android:key="homeDashboard"
+			android:summary="@string/homeDashboardSummary"
+			android:title="@string/homeDashboard"
+			app:iconSpaceReserved="false" />
+
+		<ListPreference
+			android:defaultValue="@string/sidebarSideDefaultValue"
+			android:entries="@array/sidebarSideDescs"
+			android:entryValues="@array/sidebarSides"
+			android:key="sidebarSide"
+			android:title="@string/sidebarSide"
+			app:iconSpaceReserved="false"
+			app:useSimpleSummaryProvider="true" />
+
 	</PreferenceCategory>
 
 	<PreferenceCategory

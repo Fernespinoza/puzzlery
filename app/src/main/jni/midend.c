@@ -2958,6 +2958,14 @@ void midend_android_cursor_visibility(midend *me, int visible)
     if (!me->ourgame->android_cursor_visibility) return;
     me->ourgame->android_cursor_visibility(me->ui, visible);
 }
+
+char *midend_android_state_export(midend *me)
+{
+    if (!me->ourgame->android_state_export) return NULL;
+    if (me->statepos == 0) return NULL;
+    return me->ourgame->android_state_export(
+        me->states[me->statepos-1].state, me->drawstate);
+}
 #endif
 
 #ifndef NO_PRINTING

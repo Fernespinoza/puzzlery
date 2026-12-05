@@ -223,6 +223,69 @@ class MinesGridModel private constructor(
         return sb.toString()
     }
 
+    /** The digit on a NUMBER cell (0 elsewhere). */
+    fun digitAt(row: Int, col: Int): Int = digits[row * w + col]
+
+    /**
+     * What surrounds a cell, as (marked, unmarked): marked counts
+     * flagged neighbours, unmarked counts covered or
+     * question-marked neighbours. Revealed neighbours are neither.
+     */
+    fun adjacentCounts(row: Int, col: Int): Pair<Int, Int> {
+        var marked = 0
+        var unmarked = 0
+        for (dr in -1..1) for (dc in -1..1) {
+            if (dr == 0 && dc == 0) continue
+            val r = row + dr
+            val c = col + dc
+            if (r !in 0 until h || c !in 0 until w) continue
+            when (states[r * w + c]) {
+                MinesCellState.FLAGGED -> marked++
+                MinesCellState.COVERED, MinesCellState.QUESTION -> unmarked++
+                else -> {}
+            }
+        }
+        return marked to unmarked
+    }
+
+    /**
+     * A revealed number whose flagged neighbours exactly match
+     * it: every mine around it is marked, so activating the
+     * number (chording) uncovers the rest of its squares.
+     */
+    fun isSatisfied(row: Int, col: Int): Boolean {
+        val i = row * w + col
+        return states[i] == MinesCellState.NUMBER && digits[i] > 0 &&
+            adjacentCounts(row, col).first == digits[i]
+    }
+
+    /**
+     * The Loopy-summary-style report for a number cell, spoken by
+     * the Describe surroundings action: the clue, what surrounds
+     * it, and its state — satisfied, over-flagged, or how many
+     * more it needs (Fernando's design, 2026-12-04).
+     */
+    fun surroundingsReport(context: Context, row: Int, col: Int): String {
+        val i = row * w + col
+        val (marked, unmarked) = adjacentCounts(row, col)
+        val status = when {
+            isSatisfied(row, col) ->
+                context.getString(R.string.tb_mines_clue_satisfied)
+            tooManyFlags[i] ->
+                context.getString(R.string.tb_mines_too_many_flags)
+            else ->
+                context.getString(
+                    R.string.tb_mines_clue_more_to_mark, digits[i] - marked)
+        }
+        return StringBuilder(
+            context.getString(
+                R.string.tb_grid_row_col, row + 1, col + 1, digits[i].toString())
+        ).append(". ")
+            .append(context.getString(R.string.tb_mines_surroundings, unmarked, marked))
+            .append(". ").append(status).append('.')
+            .toString()
+    }
+
     companion object {
         // mines.c's colour indices (its game_colours enum order),
         // passed through untouched by the recorder.

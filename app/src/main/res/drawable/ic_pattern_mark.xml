@@ -1,15 +1,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- A square outline with an X: the Mark (marked-off) glyph (tinted at runtime). -->
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Material Symbols (Apache 2.0), filled; pathData translated
+         from the sheet's viewBox "0 -960 960 960" (see
+         hidden_files/translate_vectors.py). -->
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M3,3h18v2H3z M3,19h18v2H3z M3,5h2v14H3z M19,5h2v14h-2z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="2"
-        android:pathData="M8.5,8.5 L15.5,15.5 M15.5,8.5 L8.5,15.5" />
+        android:fillColor="?attr/colorControlNormal"
+        android:pathData="M160 840v-128l571-571q11-11 22.5-16t24.5-5q12 0 23.5 5t22.5 16l35 35q11 10 16 21.5t5 24.5q0 12-5 24t-16 23L288 840H160Zm593-549 68-68-44-44-68 68 44 44ZM560 840q78 0 139-36.5T760 700q0-40-29.5-73.5T638 574l-47 47q50 12 79.5 34t29.5 45q0 32-40.5 56T560 780q-12 0-21 8.5t-9 21.5q0 12 9 21t21 9ZM240 546l48-48q-54-13-81-27.5T180 440q0-16 21.5-30.5T290 370q83-31 111.5-59.5T430 241q0-56-41-88.5T280 120q-42 0-76 14.5T153 171q-8 9-7.5 21t11.5 20q10 8 22.5 6.5T200 209q15-15 34-22t46-7q46 0 68 18t22 43q0 20-19 35t-85 39q-94 34-120 62t-26 63q0 32 28 62t92 44Z" />
 </vector>

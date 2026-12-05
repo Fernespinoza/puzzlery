@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled pill for the dashboard hero's Resume: the one filled button on
+     the dashboard, so it outranks the outlined Load / Random pills.
+     (v0.8.0, Round 1 fixes) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/resume_fill" />
+    <corners android:radius="20dp" />
+</shape>

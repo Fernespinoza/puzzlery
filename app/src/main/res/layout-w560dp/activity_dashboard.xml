@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home dashboard, wide shell (web parity, 2026-12-01): the tab
+     bar stands as a left sidebar and the portrait content fills the
+     pane beside it. The two-pane split arrives at 720dp in
+     layout-w720dp. Same ids as layout/activity_dashboard.xml; the
+     inner sections keep their portrait form (see that file for the
+     section comments). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:fitsSystemWindows="false" tools:context=".DashboardActivity"><include android:layout_width="96dp" android:layout_height="match_parent" android:id="@+id/bottomBar" layout="@layout/tab_bar" /><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical"><com.google.android.material.appbar.AppBarLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:fitsSystemWindows="true"><com.google.android.material.appbar.MaterialToolbar android:layout_width="match_parent" android:layout_height="?attr/actionBarSize" android:id="@+id/toolbar" app:logo="@drawable/ic_puzzlery_logo" /></com.google.android.material.appbar.AppBarLayout><ScrollView android:id="@+id/scrollView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+
+        <LinearLayout android:id="@+id/dashboardContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+
+            
+            <TextView android:id="@+id/statusLine" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:paddingTop="4dp" android:paddingBottom="8dp" />
+
+            
+            <LinearLayout android:id="@+id/continueSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+
+                    <TextView android:id="@+id/continueTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/dashboard_continue_title" android:textSize="18sp" android:textStyle="bold" />
+
+                    <TextView android:id="@+id/continueHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dashboard_scroll_hint" android:textSize="12sp" android:textColor="@color/card_detail_text" android:visibility="gone" />
+
+                </LinearLayout>
+
+                
+                <LinearLayout android:id="@+id/heroCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/dashboard_card_background" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:focusable="true" android:clickable="true">
+
+                    <ImageView android:id="@+id/heroIcon" android:layout_width="56dp" android:layout_height="56dp" android:importantForAccessibility="no" />
+
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingLeft="12dp">
+
+                        <TextView android:id="@+id/heroName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="20sp" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/heroContext" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/heroTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                    </LinearLayout>
+
+                    <TextView android:id="@+id/heroResume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/pill_filled_background" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:text="@string/dashboard_resume" android:textColor="@android:color/white" android:textStyle="bold" android:textSize="16sp" android:importantForAccessibility="no" />
+
+                </LinearLayout>
+
+                
+                <HorizontalScrollView android:id="@+id/ongoingRailScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none">
+
+                    <LinearLayout android:id="@+id/ongoingRail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+
+                </HorizontalScrollView>
+
+            </LinearLayout>
+
+            
+            <LinearLayout android:id="@+id/dailyCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/dashboard_card_background" android:orientation="vertical" android:padding="12dp">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+
+                    
+                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_action_today" />
+
+                    
+                    <ImageView android:id="@+id/dailyPuzzleIcon" android:layout_width="32dp" android:layout_height="32dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" />
+
+                    <TextView android:id="@+id/dailyTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/dashboard_dailies" android:textSize="18sp" android:textStyle="bold" />
+
+                    <TextView android:id="@+id/dailyDate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" />
+
+                </LinearLayout>
+
+                
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+
+                    <LinearLayout android:id="@+id/dailyEasyRow" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:focusable="true" android:clickable="true">
+
+                        <TextView android:id="@+id/dailyEasyMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="16sp" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/dailyEasyStreak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/dailyEasyStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        
+                        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+
+                            <Button android:id="@+id/dailyEasyPractice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="40dp" android:background="@drawable/pill_background" android:text="@string/daily_practice" android:textAllCaps="false" android:textSize="14sp" />
+
+                            <Button android:id="@+id/dailyEasyPlay" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:minHeight="40dp" android:background="@drawable/pill_filled_background" android:text="@string/play" android:textAllCaps="false" android:textColor="@android:color/white" android:textSize="14sp" android:textStyle="bold" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <View android:id="@+id/dailyDivider" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:background="?android:attr/listDivider" />
+
+                    <LinearLayout android:id="@+id/dailyHardRow" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:focusable="true" android:clickable="true">
+
+                        <TextView android:id="@+id/dailyHardMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="16sp" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/dailyHardStreak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        <TextView android:id="@+id/dailyHardStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/card_detail_text" android:textStyle="bold" android:importantForAccessibility="no" />
+
+                        
+                        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+
+                            <Button android:id="@+id/dailyHardPractice" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="40dp" android:background="@drawable/pill_background" android:text="@string/daily_practice" android:textAllCaps="false" android:textSize="14sp" />
+
+                            <Button android:id="@+id/dailyHardPlay" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:minHeight="40dp" android:background="@drawable/pill_filled_background" android:text="@string/play" android:textAllCaps="false" android:textColor="@android:color/white" android:textSize="14sp" android:textStyle="bold" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/chooserSectionBackground" android:elevation="8dp" android:orientation="vertical" android:id="@+id/bottomStack"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+
+            <LinearLayout android:id="@+id/loadPill" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/pill_background" android:clickable="true" android:contentDescription="@string/dashboard_load" android:focusable="true" android:gravity="center" android:orientation="horizontal" android:paddingTop="10dp" android:paddingBottom="10dp">
+
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_action_folder_open" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:importantForAccessibility="no" android:text="@string/dashboard_load" android:textAllCaps="true" android:textSize="15sp" />
+
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/randomPill" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/pill_background" android:clickable="true" android:contentDescription="@string/dashboard_random" android:focusable="true" android:gravity="center" android:orientation="horizontal" android:paddingTop="10dp" android:paddingBottom="10dp">
+
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_action_shuffle" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:importantForAccessibility="no" android:text="@string/dashboard_random" android:textAllCaps="true" android:textSize="15sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        </LinearLayout></LinearLayout></LinearLayout>

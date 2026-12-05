@@ -11,6 +11,8 @@ ported to Android.
 > (`st-puzzle-relay.apk`) still carry the old name, and won't change so
 > existing installs keep updating.
 
+Play in your browser: https://muse.ai/s/dashboard-mockup-xrxk6xdwfmxw7qxp/2KH6gzxPGtu-I8dzMPdr-MXmB6_D0srkTkoXs1YHyts (the full collection, all 40 puzzles, no install needed).
+
 ## Screenshots
 
 | Puzzle list | Daily puzzle | Stats calendar |
@@ -114,6 +116,12 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 This is my first-ever project. I'm learning Android development by building it,
 in collaboration with an AI coding assistant — yes, it's vibe coded, and I'm not
 going to pretend otherwise. Feedback, bug reports, and pull requests are welcome.
+
+**iOS and collaborating**
+
+An iOS version is an eventual goal, planned for after 1.0, once the games in the collection are adapted for TalkBack. Right now I'm working my way through the games and adapting them for TalkBack one by one.
+
+If you have ideas, want to collaborate on adapting them for iOS, or have ideas about the app at all, I'm open to collaborating. Open an issue and let's talk.
 
 Coders should read on...
 

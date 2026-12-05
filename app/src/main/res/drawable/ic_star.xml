@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Material Symbols star (Apache 2.0), filled; pathData
+         translated from the sheet's viewBox "0 -960 960 960".
+         Gold fill + black stroke reproduce the old ic_star.png:
+         the favourited star's gold pop is the point. -->
+    <path
+        android:fillColor="#FFFF00"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="40"
+        android:pathData="m233 840 65-281L80 370l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z" />
+</vector>

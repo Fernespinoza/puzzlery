@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Destructive pill (v0.8.0): the same outline pill as
+     pill_background, but in the theme error red so Delete reads as
+     destructive next to the neutral Play / Shuffle / Edit pills. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke
+        android:width="1dp"
+        android:color="?attr/colorError" />
+    <corners android:radius="20dp" />
+</shape>

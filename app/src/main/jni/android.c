@@ -805,6 +805,16 @@ JNIEXPORT void JNICALL Java_io_github_nandomango702_stpuzzlerelay_backend_GameEn
 	midend_android_cursor_visibility(fe->me, visible);
 }
 
+JNIEXPORT jstring JNICALL Java_io_github_nandomango702_stpuzzlerelay_backend_GameEngineImpl_androidStateExport(JNIEnv *env, jobject gameEngine)
+{
+	ENV_TO_FE_OR_RETURN(NULL)
+	char *s = midend_android_state_export(fe->me);
+	if (!s) return NULL;
+	jstring ret = (*env)->NewStringUTF(env, s);
+	sfree(s);
+	return ret;
+}
+
 #if 0
 char * get_text(const char *s)
 {

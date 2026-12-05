@@ -68,6 +68,7 @@ import io.github.nandomango702.stpuzzlerelay.GameView.LimitDPIMode.LIMIT_AUTO
 import io.github.nandomango702.stpuzzlerelay.GameView.LimitDPIMode.LIMIT_OFF
 import io.github.nandomango702.stpuzzlerelay.GameView.LimitDPIMode.LIMIT_ON
 import io.github.nandomango702.stpuzzlerelay.backend.BackendName
+import io.github.nandomango702.stpuzzlerelay.backend.LOOPY
 import io.github.nandomango702.stpuzzlerelay.backend.MINES
 import io.github.nandomango702.stpuzzlerelay.backend.PATTERN
 import io.github.nandomango702.stpuzzlerelay.backend.SOLO
@@ -896,6 +897,7 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
     private var talkBackGrid: SoloTalkBackGrid? = null
     private var patternTalkBackGrid: PatternTalkBackGrid? = null
     private var minesTalkBackGrid: MinesTalkBackGrid? = null
+    private var loopyTalkBackGrid: LoopyTalkBackGrid? = null
 
     /**
      * Installs the running game's TalkBack grid while touch
@@ -915,6 +917,7 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         val wantSolo = touchExplorationEnabled() && backend == SOLO
         val wantPattern = touchExplorationEnabled() && backend == PATTERN
         val wantMines = touchExplorationEnabled() && backend == MINES
+        val wantLoopy = touchExplorationEnabled() && backend == LOOPY
         if (wantSolo && talkBackGrid == null) {
             val helper = SoloTalkBackGrid(this)
             talkBackGrid = helper
@@ -939,13 +942,22 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
             ViewCompat.setAccessibilityDelegate(this, null)
             minesTalkBackGrid = null
         }
+        if (wantLoopy && loopyTalkBackGrid == null) {
+            val helper = LoopyTalkBackGrid(this)
+            loopyTalkBackGrid = helper
+            ViewCompat.setAccessibilityDelegate(this, helper)
+        } else if (!wantLoopy && loopyTalkBackGrid != null) {
+            ViewCompat.setAccessibilityDelegate(this, null)
+            loopyTalkBackGrid = null
+        }
         talkBackGrid?.markDirty()
         patternTalkBackGrid?.markDirty()
         minesTalkBackGrid?.markDirty()
+        loopyTalkBackGrid?.markDirty()
         if (::parent.isInitialized) {
             parent.onTalkBackGridActiveChanged(
                 talkBackGrid != null || patternTalkBackGrid != null ||
-                    minesTalkBackGrid != null
+                    minesTalkBackGrid != null || loopyTalkBackGrid != null
             )
         }
     }
@@ -955,6 +967,7 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         talkBackGrid?.markDirty()
         patternTalkBackGrid?.markDirty()
         minesTalkBackGrid?.markDirty()
+        loopyTalkBackGrid?.markDirty()
         refreshPatternClues()
     }
 
@@ -987,9 +1000,31 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         val col = virtualId % model.cr
         parent.sendKey(
             PointF(model.colCenters[col], model.rowCenters[row]),
-            LEFT_BUTTON,
+            talkBackButton(LEFT_BUTTON),
         )
         parent.talkBackCellSelected(virtualId, model)
+    }
+
+    /**
+     * The button to hand sendKey so the engine receives
+     * [intended] from a TalkBack action. sendKey applies the
+     * swap-L/R toggle, and a TalkBack action must do what its
+     * label says regardless of that toggle — with the swap on,
+     * the Mines action labelled Flag would otherwise uncover,
+     * and one labelled Uncover would flag (Fernando,
+     * 2026-12-04: the action selection takes priority over the
+     * swap button). Pattern's sends already pre-invert through
+     * PatternModePlanner.swapForSwapLR; this is the same move
+     * for the grids that send raw buttons. The touch path is
+     * untouched and keeps following the toggle.
+     */
+    private fun talkBackButton(intended: Int): Int {
+        if (!parent.isSwapLROn()) return intended
+        return when (intended) {
+            LEFT_BUTTON -> RIGHT_BUTTON
+            RIGHT_BUTTON -> LEFT_BUTTON
+            else -> intended
+        }
     }
 
     /** One fresh capture of the current board, modelled for Solo; null when unavailable. */
@@ -1074,10 +1109,12 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
      * press + release pair the long-press flag sends — the
      * engine acts on the press; the release is its no-op
      * counterpart, kept so the sequence is the touch sequence
-     * whole. Nothing is pre-swapped here: GamePlay.sendKey
-     * applies the swap-L/R preference to these sends exactly
-     * as it does to real touches, so the two input paths
-     * cannot diverge. GamePlay then announces the result.
+     * whole. The buttons pass through [talkBackButton]: the
+     * actions are labelled Uncover and Flag, so they must do
+     * what they say even when the swap-L/R toggle is on —
+     * an earlier build let sendKey swap them, which made the
+     * Flag action uncover (a lost game on a known mine).
+     * GamePlay then announces the result.
      */
     internal fun onMinesTalkBackActivated(virtualId: Int, action: MinesGridAction) {
         val helper = minesTalkBackGrid ?: return
@@ -1088,32 +1125,94 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         val point = PointF(model.colCenters[col], model.rowCenters[row])
         when (action) {
             MinesGridAction.FLAG -> {
-                parent.sendKey(point, RIGHT_BUTTON)
-                parent.sendKey(point, RIGHT_BUTTON + RELEASE)
+                val button = talkBackButton(RIGHT_BUTTON)
+                parent.sendKey(point, button)
+                parent.sendKey(point, button + RELEASE)
             }
             MinesGridAction.UNCOVER, MinesGridAction.CHORD -> {
-                parent.sendKey(point, LEFT_BUTTON)
-                parent.sendKey(point, LEFT_BUTTON + RELEASE)
+                val button = talkBackButton(LEFT_BUTTON)
+                parent.sendKey(point, button)
+                parent.sendKey(point, button + RELEASE)
             }
         }
         parent.minesTalkBackCellChanged(virtualId, model, action)
     }
 
+    /** A TalkBack user asked for a Mines number's surroundings report. */
+    internal fun onMinesTalkBackDescribe(virtualId: Int) {
+        val model = minesTalkBackGrid?.currentModel() ?: return
+        if (virtualId !in 0 until model.w * model.h) return
+        parent.minesTalkBackDescribe(virtualId, model)
+    }
+
+    /** The Loopy grid's current model, or null when that grid is inactive. */
+    internal fun currentLoopyTalkBackModel(): LoopyGridModel? =
+        loopyTalkBackGrid?.currentModel()
+
+    /** True while the Loopy TalkBack grid is installed on this view. */
+    internal fun isLoopyTalkBackGridActive(): Boolean = loopyTalkBackGrid != null
+
+    /** One fresh capture of the current Loopy board, modelled; null when unavailable. */
+    internal fun captureLoopyGridModel(): LoopyGridModel? {
+        if (isInEditMode || !::parent.isInitialized) return null
+        val cap = parent.captureLoopyBoard() ?: return null
+        return LoopyGridModel.parse(cap.export, cap.originX, cap.originY)
+    }
+
     /**
-     * A game-coordinate rect in view coordinates, following the
-     * same transform onDraw applies to the board bitmap (the zoom
-     * matrix baked into the bitmap, then the overdraw offset).
+     * A TalkBack user fired the cycle action for one edge of a
+     * Loopy tile: [position] is the tile's swipe position and
+     * [ordinal] the edge's place in the tile's clockwise order.
+     * The send is the touch path's own — a left press + release
+     * at the edge's midpoint, which the engine hit-tests to that
+     * edge and cycles (unset → line → no-line → unset on this
+     * STYLUS_BASED build). The button passes through
+     * [talkBackButton], so the cycle runs forward even when the
+     * swap-L/R toggle is on. GamePlay then announces the tile's
+     * fresh label.
+     */
+    internal fun onLoopyTalkBackCycleEdge(position: Int, ordinal: Int) {
+        val helper = loopyTalkBackGrid ?: return
+        val model = helper.currentModel() ?: return
+        if (position !in 0 until model.faceCount) return
+        val face = model.faceAt(position)
+        val names = model.clockNames(face)
+        val edge = names.getOrNull(ordinal)?.edge ?: return
+        val point = PointF(edge.midX, edge.midY)
+        val button = talkBackButton(LEFT_BUTTON)
+        parent.sendKey(point, button)
+        parent.sendKey(point, button + RELEASE)
+        parent.loopyTalkBackEdgeChanged(position, model)
+    }
+
+    /**
+     * A TalkBack user activated a Loopy tile (double-tap): speak
+     * the neighbour summary for it (Fernando's call, 2026-12-01).
+     */
+    internal fun onLoopyTalkBackSummary(position: Int) {
+        parent.loopyTalkBackSummary(position)
+    }
+
+    /**
+     * A game-coordinate rect in view coordinates, mapped through
+     * [dipToView] — the transform [onDraw] actually applies to the
+     * board bitmap, and the one the Pattern clue code already
+     * relies on. Two earlier versions of this function were wrong
+     * in different ways (zoom matrix alone with the overdraw
+     * subtracted by hand; then the matrix composition
+     * [invertZoomMatrix] builds for the touch path, whose factor
+     * order is not the drawing order), and both left TalkBack
+     * focus boxes floating off their cells (seen on Loopy,
+     * 2026-12-01). The transform is axis-aligned, so mapping the
+     * two corners is the whole rect.
      */
     internal fun gameRectToViewRect(gameRect: RectF): Rect {
-        val pts = floatArrayOf(
-            gameRect.left, gameRect.top, gameRect.right, gameRect.bottom,
+        val tl = dipToView(PointF(gameRect.left, gameRect.top))
+        val br = dipToView(PointF(gameRect.right, gameRect.bottom))
+        return Rect(
+            tl.x.roundToInt(), tl.y.roundToInt(),
+            br.x.roundToInt(), br.y.roundToInt(),
         )
-        zoomMatrix.mapPoints(pts)
-        val out = Rect(
-            (pts[0] - overdrawX).roundToInt(), (pts[1] - overdrawY).roundToInt(),
-            (pts[2] - overdrawX).roundToInt(), (pts[3] - overdrawY).roundToInt(),
-        )
-        return out
     }
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
@@ -1123,6 +1222,8 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         if (pattern != null && pattern.dispatchHoverEvent(event)) return true
         val mines = minesTalkBackGrid
         if (mines != null && mines.dispatchHoverEvent(event)) return true
+        val loopy = loopyTalkBackGrid
+        if (loopy != null && loopy.dispatchHoverEvent(event)) return true
         return super.onHoverEvent(event)
     }
 

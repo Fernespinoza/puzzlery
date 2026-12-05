@@ -287,6 +287,7 @@ object Backup {
                 key == PrefsConstants.SHOW_BEST_TIME_KEY ||
                 key == PrefsConstants.SHOW_COMPLETION_BADGES_KEY ||
                 key == PrefsConstants.PRESET_PROGRESSION_KEY ||
+                key == PrefsConstants.HOME_DASHBOARD_KEY ||
                 key == PrefsConstants.CHECK_FOR_UPDATES_KEY ||
                 key == PrefsConstants.COMPLETED_PROMPT_KEY ||
                 key == PrefsConstants.VICTORY_FLASH_KEY ||
@@ -294,6 +295,7 @@ object Backup {
                 key == PrefsConstants.AUTO_ORIENT ||
                 key == PrefsConstants.AMOLED_BLACK_KEY -> T_BOOLEAN
             key == PrefsConstants.CHOOSER_STYLE_KEY ||
+                key == PrefsConstants.SIDEBAR_SIDE_KEY ||
                 key == PrefsConstants.NIGHT_MODE_KEY ||
                 key == "updateDismissedVersion" ||
                 key == "daily_rotation_v1" ||
@@ -304,6 +306,9 @@ object Backup {
             key.startsWith(PrefsConstants.DAILY_COMPLETE_PREFIX) -> T_LONG
             key.startsWith("daily_attempt_save_") -> T_STRING
             key.startsWith("daily_attempt_timer_") -> T_LONG
+            // Dashboard last-played stamp: a Long, so it must sit BEFORE
+            // the generic daily_attempt_ boolean branch below.
+            key.startsWith("daily_attempt_lastplayed_") -> T_LONG
             // started / usedsolve / usedrestart / day_attempted flags.
             key.startsWith("daily_attempt_") ||
                 key.startsWith("daily_day_attempted_") -> T_BOOLEAN
@@ -322,7 +327,10 @@ object Backup {
             key.startsWith(PrefsConstants.BEST_TIME_PREFIX) ||
                 key.startsWith(PrefsConstants.SOLVE_COUNT_PREFIX) ||
                 key.startsWith(PrefsConstants.TOTAL_TIME_PREFIX) ||
-                key.startsWith(PrefsConstants.SAVED_TIMER_PREFIX) -> T_LONG
+                key.startsWith(PrefsConstants.SAVED_TIMER_PREFIX) ||
+                key.startsWith(PrefsConstants.SAVED_LAST_PLAYED_PREFIX) ||
+                key.startsWith(PrefsConstants.SOLVE_DAY_COUNT_PREFIX) ||
+                key.startsWith(PrefsConstants.SOLVE_DAY_BEST_PREFIX) -> T_LONG
             // Favorite presets (v0.7.0): Boolean flags in this store,
             // keyed exactly like best times. Purely additive key, so
             // schema_version stays 1 — it bumps only on a type or
@@ -330,7 +338,8 @@ object Backup {
             // simply holds the key unused.
             key.startsWith(PrefsConstants.FAVORITE_PRESET_PREFIX) -> T_BOOLEAN
             key.startsWith(PrefsConstants.SAVED_GAME_PREFIX) ||
-                key.startsWith(PrefsConstants.LAST_PARAMS_PREFIX) -> T_STRING
+                key.startsWith(PrefsConstants.LAST_PARAMS_PREFIX) ||
+                key.startsWith(PrefsConstants.SAVED_PARAMS_PREFIX) -> T_STRING
             key.startsWith(PrefsConstants.SAVED_COMPLETED_PREFIX) ||
                 key.startsWith(PrefsConstants.SAVED_USED_SOLVE_PREFIX) ||
                 key.startsWith(PrefsConstants.SAVED_USED_RESTART_PREFIX) -> T_BOOLEAN

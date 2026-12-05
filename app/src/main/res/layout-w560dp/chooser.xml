@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Games chooser, wide shell (web parity, 2026-12-01): the tab
+     bar stands as a left sidebar; the chooser grid fills the pane
+     and gains columns from its own width, as in portrait. Same ids
+     as layout/chooser.xml. The root deliberately does NOT
+     fitSystemWindows — the sidebar's inset listener in GameChooser
+     is the single source of truth, exactly like the portrait bar. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:orientation="horizontal"
+	android:fitsSystemWindows="false"
+	tools:context=".GameChooser">
+
+	<include
+		android:id="@+id/bottomBar"
+		layout="@layout/tab_bar"
+		android:layout_width="96dp"
+		android:layout_height="match_parent" />
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_weight="1"
+		android:orientation="vertical">
+
+		<com.google.android.material.appbar.AppBarLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:fitsSystemWindows="true">
+
+			<com.google.android.material.appbar.MaterialToolbar
+				android:id="@+id/toolbar"
+				android:layout_width="match_parent"
+				android:layout_height="?attr/actionBarSize"
+				app:logo="@drawable/ic_puzzlery_logo" />
+
+		</com.google.android.material.appbar.AppBarLayout>
+
+		<ScrollView xmlns:supportLib="http://schemas.android.com/apk/res-auto"
+				android:id="@+id/scrollView"
+				android:layout_width="match_parent"
+				android:layout_height="0dp"
+				android:layout_weight="1">
+			<androidx.gridlayout.widget.GridLayout
+			android:id="@+id/table"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:paddingTop="2dip"
+			android:paddingBottom="2dip"
+			android:stretchColumns="*"
+			android:shrinkColumns="*"
+			android:layout_gravity="center_horizontal"
+			android:animateLayoutChanges="true"
+			tools:ignore="UnusedAttribute">
+				<TextView android:id="@+id/games_starred"
+					android:text="@string/games_starred"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:textAppearance="?android:attr/textAppearanceMedium"
+					android:background="?attr/chooserSectionBackground"
+					android:paddingLeft="4dip"
+					android:paddingRight="4dip"
+					supportLib:layout_column="0"
+					supportLib:layout_row="0"/>
+				<TextView android:id="@+id/games_others"
+					android:text="@string/games_others"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:textAppearance="?android:attr/textAppearanceMedium"
+					android:background="?attr/chooserSectionBackground"
+					android:paddingLeft="4dip"
+					android:paddingRight="4dip"
+					supportLib:layout_column="0"
+					supportLib:layout_row="1"/>
+			</androidx.gridlayout.widget.GridLayout>
+		</ScrollView>
+
+		<!-- Load / Random pills pinned at the pane's bottom (web
+		     parity): Load left, Random right — the same unit as
+		     portrait, minus the tab bar, which is the sidebar now. -->
+		<LinearLayout
+			android:id="@+id/bottomStack"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:background="?attr/chooserSectionBackground"
+			android:elevation="8dp"
+			android:orientation="vertical">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="horizontal"
+				android:paddingLeft="12dip"
+				android:paddingRight="12dip"
+				android:paddingTop="8dip"
+				android:paddingBottom="8dip">
+
+				<LinearLayout
+					android:id="@+id/loadPill"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:layout_marginEnd="4dp"
+					android:background="@drawable/pill_background"
+					android:clickable="true"
+					android:contentDescription="@string/dashboard_load"
+					android:focusable="true"
+					android:gravity="center"
+					android:orientation="horizontal"
+					android:paddingTop="10dp"
+					android:paddingBottom="10dp">
+
+					<ImageView
+						android:layout_width="24dp"
+						android:layout_height="24dp"
+						android:layout_marginEnd="8dp"
+						android:importantForAccessibility="no"
+						android:src="@drawable/ic_action_folder_open" />
+
+					<TextView
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:importantForAccessibility="no"
+						android:text="@string/dashboard_load"
+						android:textAllCaps="true" />
+
+				</LinearLayout>
+
+				<LinearLayout
+					android:id="@+id/randomPill"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:layout_marginStart="4dp"
+					android:background="@drawable/pill_background"
+					android:clickable="true"
+					android:contentDescription="@string/dashboard_random"
+					android:focusable="true"
+					android:gravity="center"
+					android:orientation="horizontal"
+					android:paddingTop="10dp"
+					android:paddingBottom="10dp">
+
+					<ImageView
+						android:layout_width="24dp"
+						android:layout_height="24dp"
+						android:layout_marginEnd="8dp"
+						android:importantForAccessibility="no"
+						android:src="@drawable/ic_action_shuffle" />
+
+					<TextView
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:importantForAccessibility="no"
+						android:text="@string/dashboard_random"
+						android:textAllCaps="true" />
+
+				</LinearLayout>
+
+			</LinearLayout>
+
+		</LinearLayout>
+
+	</LinearLayout>
+
+</LinearLayout>

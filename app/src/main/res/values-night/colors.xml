@@ -18,4 +18,13 @@
     <!-- Night keeps the upstream dark-olive current-game highlight;
          the pale tint is day-only (see values/colors.xml). -->
     <color name="chooser_current_background">#99114411</color>
+    <!-- Active tab in the home tab bar (v0.8.0): the lighter night ring blue. -->
+    <color name="tab_active">#ff06b6d4</color>
+    <!-- Hero Resume fill (v0.8.0): a darker cyan than the night tab blue —
+         the bright tab blue is too light for white text on a filled pill. -->
+    <color name="resume_fill">#ff0e7490</color>
+    <!-- Detail lines on dashboard cards (v0.8.0): pure white at night —
+         the theme's secondary grey reads low-contrast on the dark card
+         backgrounds at regular weight. -->
+    <color name="card_detail_text">#ffffffff</color>
 </resources>

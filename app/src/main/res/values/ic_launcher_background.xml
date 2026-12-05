@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#4477BB</color>
+    <!-- Puzzlery adaptive-icon background: white, per the locked logo's
+         "pair with a solid background (white)" note (Nov 29, 2026). -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

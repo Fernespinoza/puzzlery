@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home tab bar, wide shell (web parity, 2026-12-01): at 560dp of
+     width and up the bar stands as a vertical sidebar on the left —
+     the same four labeled tabs with the same ids, stacked, so
+     TabBar.bind works unchanged. The portrait layout/tab_bar.xml is
+     the same file laid out horizontally. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/chooserSectionBackground"
+    android:elevation="8dp">
+
+    <LinearLayout
+        android:id="@+id/tab_dashboard"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:clickable="true">
+        <ImageView
+            android:id="@+id/tab_dashboard_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="@color/tab_icon_color"
+            android:src="@drawable/ic_action_space_dashboard"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/tab_dashboard_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/tab_label_color"
+            android:text="@string/dashboard"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tab_games"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:clickable="true">
+        <ImageView
+            android:id="@+id/tab_games_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="@color/tab_icon_color"
+            android:src="@drawable/ic_action_grid_view"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/tab_games_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/tab_label_color"
+            android:text="@string/dashboard_games"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tab_playlists"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:clickable="true">
+        <ImageView
+            android:id="@+id/tab_playlists_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="@color/tab_icon_color"
+            android:src="@drawable/ic_action_playlist_play"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/tab_playlists_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/tab_label_color"
+            android:text="@string/playlists"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tab_stats"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:clickable="true">
+        <ImageView
+            android:id="@+id/tab_stats_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="@color/tab_icon_color"
+            android:src="@drawable/ic_action_bar_chart"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/tab_stats_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/tab_label_color"
+            android:text="@string/stats"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+</LinearLayout>

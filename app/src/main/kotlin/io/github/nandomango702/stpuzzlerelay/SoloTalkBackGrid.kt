@@ -30,17 +30,41 @@ class SoloTalkBackGrid(private val host: GameView) : ExploreByTouchHelper(host) 
 
     private var model: SoloGridModel? = null
     private var dirty = true
+    private var captureRetries = 0
+
+    private companion object {
+        const val MAX_CAPTURE_RETRIES = 10
+        const val CAPTURE_RETRY_DELAY_MS = 250L
+    }
 
     /** The board may have changed; drop the model and make TalkBack re-query. */
     fun markDirty() {
         dirty = true
+        captureRetries = 0
         invalidateRoot()
     }
 
     private fun ensureModel(): SoloGridModel? {
         if (dirty) {
-            model = host.captureSoloGridModel()
-            dirty = false
+            val captured = host.captureSoloGridModel()
+            if (captured != null) {
+                model = captured
+                dirty = false
+                captureRetries = 0
+            } else if (captureRetries < MAX_CAPTURE_RETRIES) {
+                // The capture can fail transiently — most notably
+                // just after a rotation, when GamePlay re-inflates
+                // the game view and TalkBack re-queries before the
+                // engine's first draw in the new orientation. Stay
+                // dirty so the next query retries (the old code
+                // cleared dirty on a failed capture, and the grid
+                // stayed empty until the next move), and ask
+                // TalkBack to re-query shortly.
+                captureRetries++
+                host.postDelayed({
+                    if (dirty) invalidateRoot()
+                }, CAPTURE_RETRY_DELAY_MS)
+            }
         }
         return model
     }

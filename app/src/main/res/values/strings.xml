@@ -77,7 +77,8 @@ Version %s"</string>
     <string name="star_game">Star %1$s</string>
     <string name="unstar_game">Unstar %1$s</string>
     <string name="first_run_hint_title">Welcome to Puzzlery</string>
-    <string name="first_run_hint_message">Starred games: long-press any game in this list (or tap its star) to star it. Starred games move into their own section at the top, so the puzzles you play most are always first.\n\nAlso known as: a few games carry their familiar names too — Solo is Sudoku, Pattern is Nonograms / Picross, and Loopy is Slitherlink. You\'ll see them noted in the list when descriptions are shown.</string>
+    <string name="first_run_hint_message">Star games to bring them to the Starred section at the top of the list. Some games have common names you can find in their descriptions.</string>
+    <string name="dashboard_welcome_message">This is your dashboard. Pick up where you left off up top, and today\'s daily puzzles are just below.\n\nAll 40 games live on the Games tab — each one has its own help page if you want to learn it first.</string>
     <!-- Help activity -->
     <string name="title_activity_help">Help</string>
     <string name="activity_not_found">No suitable application is available to handle this link</string>
@@ -239,12 +240,66 @@ Version %s"</string>
     <string name="tb_mines_safe_start">Safe start square</string>
     <string name="tb_mines_hit">This is the mine you hit</string>
     <string name="tb_mines_too_many_flags">Too many flags around it</string>
+    <string name="tb_mines_clue_satisfied">Clue satisfied</string>
+    <string name="tb_mines_surroundings">Around it: %1$d unmarked, %2$d marked</string>
+    <string name="tb_mines_clue_more_to_mark">%1$d more to mark</string>
+    <string name="tb_mines_action_describe">Describe surroundings</string>
     <string name="tb_mines_game_over">Game over.</string>
     <string name="tb_mines_marked_count">Marked: %1$d of %2$d</string>
     <string name="tb_mines_action_uncover">Uncover</string>
     <string name="tb_mines_action_flag">Flag</string>
     <string name="tb_mines_action_unflag">Unflag</string>
     <string name="tb_mines_action_chord">Chord</string>
+    <!-- Loopy TalkBack grid: tiles are named by shape, edges by
+         clock position (Fernando's calls, 2026-12-01). -->
+    <string name="tb_loopy_shape_square">Square</string>
+    <string name="tb_loopy_shape_triangle">Triangle</string>
+    <string name="tb_loopy_shape_hexagon">Hexagon</string>
+    <string name="tb_loopy_shape_pentagon">Pentagon</string>
+    <string name="tb_loopy_shape_octagon">Octagon</string>
+    <string name="tb_loopy_shape_kite">Kite</string>
+    <string name="tb_loopy_shape_dart">Dart</string>
+    <string name="tb_loopy_shape_rhombus">Rhombus</string>
+    <string name="tb_loopy_shape_quad">Four-sided tile</string>
+    <string name="tb_loopy_shape_nsided">%1$d-sided tile</string>
+    <string name="tb_loopy_label_clue">%1$s, clue %2$d</string>
+    <string name="tb_loopy_label_no_clue">%1$s, no clue</string>
+    <string name="tb_loopy_status_satisfied">Clue satisfied</string>
+    <string name="tb_loopy_status_too_many">Too many lines for this clue</string>
+    <string name="tb_loopy_status_needs_one">Needs 1 more line</string>
+    <string name="tb_loopy_status_needs">Needs %1$d more lines</string>
+    <string name="tb_loopy_status_needs_one_open">Needs 1 more line, %1$d edges still open</string>
+    <string name="tb_loopy_status_needs_many_open">Needs %1$d more lines, %2$d edges still open</string>
+    <string name="tb_loopy_status_needs_many_open_single">Needs %1$d more lines, only 1 edge still open</string>
+    <string name="tb_loopy_status_needs_one_forced">Needs 1 more line, only 1 edge still open, so that edge is a line</string>
+    <string name="tb_loopy_status_needs_many_forced">Needs %1$d more lines, only %1$d edges still open, so all of them are lines</string>
+    <string name="tb_loopy_status_needs_one_dead">Needs 1 more line, but no edges are still open</string>
+    <string name="tb_loopy_status_needs_many_dead">Needs %1$d more lines, but no edges are still open</string>
+    <string name="tb_loopy_status_short_satisfied">satisfied</string>
+    <string name="tb_loopy_status_short_too_many">too many lines</string>
+    <string name="tb_loopy_status_short_needs_one">needs 1 more line</string>
+    <string name="tb_loopy_status_short_needs">needs %1$d more lines</string>
+    <string name="tb_loopy_edges_all_unset">All edges unset</string>
+    <string name="tb_loopy_edges_prefix">Edges</string>
+    <string name="tb_loopy_direction">%1$d o\'clock</string>
+    <string name="tb_loopy_direction_ordinal">%1$s %2$d o\'clock</string>
+    <string name="tb_loopy_edge_entry">%1$s %2$s</string>
+    <string name="tb_loopy_edge_mistake">%1$s (mistake)</string>
+    <string name="tb_loopy_state_line">line</string>
+    <string name="tb_loopy_state_no_line">no-line</string>
+    <string name="tb_loopy_state_unset">unset</string>
+    <string name="tb_loopy_ordinal_first">first</string>
+    <string name="tb_loopy_ordinal_second">second</string>
+    <string name="tb_loopy_ordinal_third">third</string>
+    <string name="tb_loopy_ordinal_fourth">fourth</string>
+    <string name="tb_loopy_cycle_action">Cycle %1$s edge, currently %2$s</string>
+    <string name="tb_loopy_summary_header">Neighbours.</string>
+    <string name="tb_loopy_summary_outside">Across %1$s: outside the board</string>
+    <string name="tb_loopy_summary_neighbour">Across %1$s: %2$s</string>
+    <string name="tb_loopy_summary_corner_complete">Corner between %1$s and %2$s: junction complete</string>
+    <string name="tb_loopy_summary_corner_line_end">Corner between %1$s and %2$s: line end</string>
+    <string name="tb_loopy_summary_corner_line_end_forced">Corner between %1$s and %2$s: line end, only way on is the %3$s edge</string>
+    <string name="tb_loopy_summary_corner_line_end_dead">Corner between %1$s and %2$s: line end with no way on</string>
     <!-- TalkBack label for the bottom bar's "Swap press and long press"
          toggle: the label always carries the mode, so a TalkBack
          player knows what their next press / long press will do.
@@ -752,20 +807,24 @@ Version %s"</string>
     <string name="daily_hard">Hard</string>
     <string name="daily_attempt">Attempt</string>
     <string name="daily_continue_attempt">Continue attempt</string>
+    <string name="daily_continue">Continue</string>
+    <string name="daily_replay">Replay</string>
     <string name="daily_practice">Practice</string>
     <string name="daily_leave_to_practice">Leave daily to practice</string>
     <string name="daily_streak">%1$d day streak</string>
     <string name="daily_no_streak">No streak yet</string>
     <string name="stats">Stats</string>
     <string name="stats_title">Stats</string>
-    <string name="stats_mode_summary">%1$s — streak %2$d (longest %3$d) · %4$d solved</string>
+    <string name="stats_mode_summary">%1$s — streak %2$d (longest %3$d)\n%4$d solved</string>
     <string name="stats_solved_in">Solved in %1$s</string>
     <string name="daily_about_button">About</string>
     <string name="daily_about_title">About dailies</string>
     <string name="daily_about_text">How dailies work\n\nEvery day brings a new puzzle, rotating through all 40 puzzles. Everyone gets the same puzzle on the same day.\n\nTwo difficulties: Easy is the default size, Hard is the largest size. Each has its own streak.\n\nShow solution is hidden for dailies — either you solve it or you don\'t. Every recorded daily solve is a legit solve.\n\nAttempt plays today\'s puzzle for that difficulty. If you leave mid-attempt, it saves — come back and Continue picks up exactly where you left off. Attempts from earlier months are dropped.\n\nPlay again replays a solved daily for fun; your first solve stands.\n\nPractice plays the difficulty\'s preset as an ordinary game — a fresh random puzzle, solution available, nothing recorded. Good for warming up.\n\nStreaks count consecutive days with a solve, per difficulty. Miss a day and the streak resets.\n\nTap Stats for the calendar — it has its own explanation there.</string>
     <string name="stats_about">About stats</string>
     <string name="stats_about_title">About stats</string>
-    <string name="stats_about_text">The header shows each difficulty\'s current streak, longest streak, and total days solved.\n\nThe calendar\n\nEach day\'s left half is Easy and right half is Hard. A check means solved, an arrow means in progress, blank means not started. A gold border means both solved. A played day gets a shaded tile; an unplayed day stays flat and dim. A cyan ring marks today, a border marks the selected day. Tap any day for details.\n\nUse the arrows beside the month name to look back at past months; past months are view-only.\n\nYou can continue an in-progress attempt from an earlier day this month; finishing it counts for that day. Solved and untouched past days are view-only.\n\nThe Per puzzle tab\n\nChoose a puzzle to see your best time on each preset, and which presets you haven\'t completed yet. Its Starred section is the same list as the main menu\'s Starred section.</string>
+    <string name="about_this_page">About this page</string>
+    <string name="playlists_about_text">Playlists are lists of puzzles to play through. Play starts at the first puzzle, Shuffle mixes the order, and Continue picks up where you left off. Restart starts the list over from the beginning.</string>
+    <string name="stats_about_text">How dailies work\n\nEvery day brings a new puzzle, rotating through all 40 puzzles. Everyone gets the same puzzle on the same day.\n\nTwo difficulties: Easy is the default size, Hard is the largest size. Each has its own streak.\n\nShow solution is hidden for dailies — either you solve it or you don\'t. Every recorded daily solve is a legit solve.\n\nPlay on the dashboard plays today\'s puzzle for that difficulty. If you leave mid-attempt, it saves — come back and Continue picks up exactly where you left off. Attempts from earlier months are dropped.\n\nReplay replays a solved daily for fun; your first solve stands.\n\nPractice plays the difficulty\'s preset as an ordinary game — a fresh random puzzle, solution available, nothing recorded. Good for warming up.\n\nStreaks count consecutive days with a solve, per difficulty. Miss a day and the streak resets.\n\nThe header shows each difficulty\'s current streak, longest streak, and total days solved.\n\nThe calendar\n\nEach day\'s left half is Easy and right half is Hard. A check means solved, an arrow means in progress, blank means not started. A gold border means both solved. A played day gets a shaded tile; an unplayed day stays flat and dim. A cyan ring marks today, a border marks the selected day. Tap any day for details.\n\nUse the arrows beside the month name to look back at past months; past months are view-only.\n\nYou can continue an in-progress attempt from an earlier day this month; finishing it counts for that day. Solved and untouched past days are view-only.\n\nThe Per puzzle tab\n\nChoose a puzzle to see your best time on each preset, and which presets you haven\'t completed yet. Its Starred section is the same list as the main menu\'s Starred section.</string>
     <string name="stats_in_progress">In progress</string>
     <string name="stats_not_started">Not started</string>
     <string name="stats_tab_daily">Daily</string>
@@ -774,6 +833,7 @@ Version %s"</string>
     <string name="stats_picker_starred">Starred</string>
     <string name="stats_picker_others">Others</string>
     <string name="stats_puzzle_picker_label">Puzzle: %1$s</string>
+    <string name="stats_daily_number">Daily #%1$d</string>
     <string name="stats_per_puzzle_starred_note">Starred puzzles are the same list as the main menu\'s Starred section.</string>
     <string name="stats_preset_not_completed">Not completed</string>
     <string name="stats_preset_default">Default</string>
@@ -797,6 +857,35 @@ Version %s"</string>
     <string name="stats_summary_cleared_value">%1$d/%2$d (%3$d%%)</string>
     <string name="daily_not_solved">Not solved yet</string>
     <string name="daily_solved_in">Solved today in %1$s</string>
+
+    <!-- Home dashboard (v0.8.0) -->
+    <string name="dashboard">Home</string>
+    <string name="dashboard_games">Games</string>
+    <string name="dashboard_dailies">Dailies</string>
+    <string name="homeDashboard">Home dashboard</string>
+    <string name="sidebarSide">Sidebar side</string>
+    <string name="sidebarSideLeft">Left</string>
+    <string name="sidebarSideRight">Right</string>
+    <string name="homeDashboardSummary">Show the dashboard when the app opens. Off: the puzzle list opens instead.</string>
+    <string name="dashboard_continue_title">Continue</string>
+    <string name="dashboard_resume">Resume</string>
+    <string name="dashboard_random">Random game</string>
+    <string name="dashboard_load">Load puzzle</string>
+    <plurals name="dashboard_status_today">
+        <item quantity="one">%1$d solve today · %2$s best time</item>
+        <item quantity="other">%1$d solves today · %2$s best time</item>
+    </plurals>
+    <string name="dashboard_status_none">No solves yet today</string>
+    <string name="dashboard_playlist_context">Playlist \'%1$s\'</string>
+    <string name="dashboard_daily_context">%1$s daily</string>
+    <string name="dashboard_playlist_position">Game %1$d of %2$d</string>
+    <string name="dashboard_playlist_next">%1$s next</string>
+    <string name="dashboard_time_in">%1$d min in</string>
+    <string name="dashboard_time_in_seconds">%1$d s in</string>
+    <string name="dashboard_open_stats">Open Stats</string>
+    <string name="dashboard_open_playlists">Open all playlists</string>
+    <string name="dashboard_scroll_hint">Scroll sideways</string>
+    <string name="dashboard_best_streak">Best %1$d</string>
 
     <!-- Random picker -->
     <string name="random_picker">Random</string>

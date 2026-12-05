@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Puzzlery adaptive-icon FOREGROUND (REVISED Nov 30, 2026): the mark
+     with rounded corners (rx=5; blue's right corners sharp) scaled
+     into the 66dp safe zone — scale 66/124 = 0.5323, offset
+     (108-66)/2 = 21. Source: files/logo/puzzlery-logo-adaptive-foreground.svg.
+     Pair with @color/ic_launcher_background (white). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="21"
+        android:translateY="21"
+        android:scaleX="0.5323"
+        android:scaleY="0.5323">
+        <path
+            android:fillColor="#ea4335"
+            android:pathData="M13,8h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+        <path
+            android:fillColor="#1e9bf0"
+            android:pathData="M13,36h19v24h-19Q8,60 8,55V41Q8,36 13,36z" />
+        <path
+            android:fillColor="#34a853"
+            android:pathData="M13,64h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+        <path
+            android:fillColor="#fbbc04"
+            android:pathData="M13,92h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+        <path
+            android:fillColor="#1e9bf0"
+            android:pathData="M32,36L66,8L66,88L32,60z" />
+        <path
+            android:fillColor="#1e9bf0"
+            android:pathData="M73,8A40,40 0 0,1 73,88L73,75A27,27 0 0,0 73,21z" />
+    </group>
+</vector>

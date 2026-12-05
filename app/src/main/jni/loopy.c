@@ -3892,6 +3892,87 @@ static void game_print(drawing *dr, const game_state *state, const game_ui *ui,
 }
 #endif
 
+#ifdef ANDROID
+/*
+ * Puzzlery TalkBack export: a text snapshot of the current board
+ * for the Kotlin LoopyGridModel (the TalkBack virtual grid).
+ * One record per line, space-separated integers, coordinates
+ * already converted to game (screen) coordinates with
+ * grid_to_screen, so the model needs no knowledge of the
+ * tilesize transform:
+ *
+ *   loopytb 1
+ *   grid <type> <num_faces> <num_edges> <tilesize>
+ *   face <i> <clue> <order> <ix> <iy> <edge> [<edge> ...]
+ *   edge <i> <state> <error> <face1> <face2> <mx> <my>
+ *        <x1> <y1> <x2> <y2>
+ *
+ * <state> is enum line_state (LINE_YES, LINE_UNKNOWN, LINE_NO);
+ * <clue> is -1 for no clue; <face1>/<face2> are -1 for the
+ * outside of the board. Returns NULL before the first size is
+ * set (no tilesize, so no meaningful coordinates).
+ */
+static void tb_append(char **buf, int *len, int *size,
+                      const char *text)
+{
+    int tl = (int)strlen(text);
+    if (*len + tl + 1 > *size) {
+        *size = (*len + tl + 1) * 2 + 256;
+        *buf = sresize(*buf, *size, char);
+    }
+    memcpy(*buf + *len, text, tl + 1);
+    *len += tl;
+}
+
+static char *android_state_export(const game_state *state,
+                                  const game_drawstate *ds)
+{
+    grid *g = state->game_grid;
+    char *buf = NULL;
+    int len = 0, size = 0;
+    char line[1024];
+    int i, j;
+
+    if (!ds || ds->tilesize == 0)
+        return NULL;
+
+    sprintf(line, "loopytb 1\n");
+    tb_append(&buf, &len, &size, line);
+    sprintf(line, "grid %d %d %d %d\n", state->grid_type,
+            g->num_faces, g->num_edges, ds->tilesize);
+    tb_append(&buf, &len, &size, line);
+
+    for (i = 0; i < g->num_faces; i++) {
+        grid_face *f = g->faces[i];
+        int ix, iy, off;
+        grid_find_incentre(f);
+        grid_to_screen(ds, g, f->ix, f->iy, &ix, &iy);
+        off = sprintf(line, "face %d %d %d %d %d", i,
+                      (int)state->clues[i], f->order, ix, iy);
+        for (j = 0; j < f->order; j++)
+            off += sprintf(line + off, " %d", f->edges[j]->index);
+        sprintf(line + off, "\n");
+        tb_append(&buf, &len, &size, line);
+    }
+
+    for (i = 0; i < g->num_edges; i++) {
+        grid_edge *e = g->edges[i];
+        int x1, y1, x2, y2;
+        grid_to_screen(ds, g, e->dot1->x, e->dot1->y, &x1, &y1);
+        grid_to_screen(ds, g, e->dot2->x, e->dot2->y, &x2, &y2);
+        sprintf(line, "edge %d %d %d %d %d %d %d %d %d %d %d\n",
+                i, (int)state->lines[i],
+                state->line_errors[i] ? 1 : 0,
+                e->face1 ? e->face1->index : -1,
+                e->face2 ? e->face2->index : -1,
+                (x1 + x2) / 2, (y1 + y2) / 2, x1, y1, x2, y2);
+        tb_append(&buf, &len, &size, line);
+    }
+
+    return buf;
+}
+#endif /* ANDROID */
+
 #ifdef COMBINED
 #define thegame loopy
 #endif
@@ -3940,6 +4021,9 @@ const struct game thegame = {
     false /* wants_statusbar */,
     false, NULL,                       /* timing_state */
     0,                                       /* mouse_priorities */
+#ifdef ANDROID
+    android_state_export,
+#endif
 };
 
 #ifdef STANDALONE_SOLVER

@@ -2,16 +2,30 @@
 <!-- Stats: two tabs — Daily (month calendar + detail panel) and Per
      puzzle (one puzzle's presets with best times / not completed). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <!-- Top bar (Round 1 fixes, round 15): the toolbar sits inside
+         an AppBarLayout like the other three home screens — a bare
+         toolbar takes the window background and blends into the
+         page, which is why Stats looked different. -->
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize" />
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:logo="@drawable/ic_puzzlery_logo" />
+
+    </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
+        android:id="@+id/statsScrollView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -33,17 +47,31 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/statsEasySummary"
+                <!-- Mode summaries side by side (Round 1 fixes,
+                     round 24): Easy and Hard in two columns, the
+                     same horizontal layout as the dashboard's daily
+                     card, echoing the calendar's side-by-side day
+                     cells below. -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="16sp" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/statsHardSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="16sp" />
+                    <TextView
+                        android:id="@+id/statsEasySummary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/statsHardSummary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:textSize="16sp" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -121,48 +149,124 @@
                         android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/statsDetailEasy"
+                        <!-- Mode details side by side (Round 1 fixes,
+                             round 25): Easy and Hard in two columns
+                             with each Play button under its text, the
+                             same shape as the dashboard's daily card. -->
+                        <LinearLayout
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:textSize="16sp" />
+                            android:orientation="vertical">
 
-                        <Button
-                            android:id="@+id/statsEasyPlay"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:visibility="gone" />
-                    </LinearLayout>
+                            <TextView
+                                android:id="@+id/statsDetailEasy"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textSize="16sp" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                            <!-- Spacer (round 28): buttons align
+                                 across the two columns, same as the
+                                 dashboard's daily card. -->
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
 
-                        <TextView
-                            android:id="@+id/statsDetailHard"
+                            <!-- Practice + Play row (web parity,
+                                 2026-12-01): the web Stats detail
+                                 pairs a Practice button with the Play
+                                 button, like the dashboard's rows. -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:orientation="horizontal">
+
+                                <Button
+                                    android:id="@+id/statsEasyPractice"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/pill_background"
+                                    android:minHeight="48dp"
+                                    android:text="@string/daily_practice"
+                                    android:textAllCaps="false"
+                                    android:visibility="gone" />
+
+                                <Button
+                                    android:id="@+id/statsEasyPlay"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="8dp"
+                                    android:background="@drawable/pill_background"
+                                    android:minHeight="48dp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/statsDetailDivider"
+                            android:layout_width="1dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="12dp"
+                            android:background="?android:attr/listDivider" />
+
+                        <LinearLayout
+                            android:id="@+id/statsHardColumn"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:textSize="16sp" />
+                            android:orientation="vertical">
 
-                        <Button
-                            android:id="@+id/statsHardPlay"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:visibility="gone" />
+                            <TextView
+                                android:id="@+id/statsDetailHard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textSize="16sp" />
+
+                            <!-- Spacer (round 28): see the Easy column. -->
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:orientation="horizontal">
+
+                                <Button
+                                    android:id="@+id/statsHardPractice"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/pill_background"
+                                    android:minHeight="48dp"
+                                    android:text="@string/daily_practice"
+                                    android:textAllCaps="false"
+                                    android:visibility="gone" />
+
+                                <Button
+                                    android:id="@+id/statsHardPlay"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="8dp"
+                                    android:background="@drawable/pill_background"
+                                    android:minHeight="48dp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
-                <Button
-                    android:id="@+id/statsAboutButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/stats_about" />
+                <!-- The About text moved to Help (Round 1 fixes, round
+                     17): the top-right ? menu has an "About this page"
+                     entry that opens the same dialog. -->
             </LinearLayout>
 
             <LinearLayout
@@ -175,7 +279,9 @@
                 <Button
                     android:id="@+id/statsPuzzlePicker"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/pill_background"
+                    android:minHeight="48dp" />
 
                 <TextView
                     android:id="@+id/statsPuzzleNote"
@@ -194,4 +300,14 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <!-- Tab bar (Round 1 fixes, round 12): same bar as the
+         dashboard and the chooser. The ScrollView above has
+         weight 1, so it shrinks to make room and the content
+         scrolls clear of the bar. -->
+    <include
+        android:id="@+id/bottomBar"
+        layout="@layout/tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" />
 </LinearLayout>

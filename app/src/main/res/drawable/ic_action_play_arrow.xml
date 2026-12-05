@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols (filled), Apache 2.0 — play affordance on the
+     dashboard daily rows (Round 1 fixes, round 10). Source:
+     google/material-design-icons, symbols/web/play_arrow/
+     materialsymbolsoutlined/play_arrow_fill1_24px.svg. One vector
+     tinted ?attr/colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorControlNormal"
+        android:pathData="M320 760v-560l440 280-440 280Z"/>
+</vector>

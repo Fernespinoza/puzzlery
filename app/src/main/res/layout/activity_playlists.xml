@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -12,7 +13,8 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize" />
+            android:layout_height="?attr/actionBarSize"
+            app:logo="@drawable/ic_puzzlery_logo" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -40,5 +42,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="8dp"
+        android:background="@drawable/pill_background"
         android:text="@string/new_playlist" />
+
+    <!-- Home tab bar (Round 1 fixes, round 12): Playlists and Stats
+         get the same bar as the dashboard and the chooser, so the
+         bottom stays put on every home screen. The weighted list
+         above shrinks to make room — the button and the list both
+         sit clear of the bar, nothing slides under it. -->
+    <include
+        android:id="@+id/bottomBar"
+        layout="@layout/tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" />
 </LinearLayout>

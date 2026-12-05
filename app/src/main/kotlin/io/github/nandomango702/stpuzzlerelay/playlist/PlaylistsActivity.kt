@@ -3,12 +3,17 @@ package io.github.nandomango702.stpuzzlerelay.playlist
 import io.github.nandomango702.stpuzzlerelay.NightModeHelper
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -19,9 +24,13 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import io.github.nandomango702.stpuzzlerelay.GamePlay
 import io.github.nandomango702.stpuzzlerelay.R
+import io.github.nandomango702.stpuzzlerelay.TabBar
+import io.github.nandomango702.stpuzzlerelay.TopBar
 import io.github.nandomango702.stpuzzlerelay.backend.BackendName.Companion.byLowerCase
+import io.github.nandomango702.stpuzzlerelay.config.PrefsConstants.HOME_DASHBOARD_KEY
 import io.github.nandomango702.stpuzzlerelay.databinding.ActivityPlaylistsBinding
 import io.github.nandomango702.stpuzzlerelay.databinding.PlaylistRowBinding
+import kotlin.math.roundToInt
 
 /** Lists the user's saved playlists. Play starts the first puzzle of a playlist. */
 class PlaylistsActivity : NightModeHelper.ActivityWithNightMode() {
@@ -33,10 +42,19 @@ class PlaylistsActivity : NightModeHelper.ActivityWithNightMode() {
         super.onCreate(savedInstanceState)
         binding = ActivityPlaylistsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Same top bar as the dashboard and the chooser: the app name,
+        // no per-page title and no Up arrow. The bottom tab bar already
+        // marks Playlists selected, so TalkBack still announces it.
+        binding.toolbar.title = getString(R.string.app_name)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            title = getString(R.string.playlists)
+            setDisplayShowTitleEnabled(true)
+            // Logo in the top left (Round 1 fixes, round 14): the
+            // locked Puzzlery mark, same on every home screen. Set
+            // in code as well as in the layout's app:logo — the
+            // ActionBar display flag is what guarantees it shows.
+            setLogo(R.drawable.ic_puzzlery_logo)
+            setDisplayUseLogoEnabled(true)
         }
         // One-time cleanup: the short-lived global session key (banner build)
         // is superseded by per-playlist runs stored in PlaylistStore.
@@ -45,33 +63,104 @@ class PlaylistsActivity : NightModeHelper.ActivityWithNightMode() {
         adapter = PlaylistsAdapter()
         binding.playlistList.adapter = adapter
         binding.playlistList.emptyView = binding.emptyView
+        // Tab bar stays put (Round 1 fixes, round 9): Back here
+        // reveals a tabbed screen underneath — kill the default slide
+        // so the bar doesn't ride along.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    finish()
+                    overridePendingTransition(0, 0)
+                }
+            },
+        )
         binding.newPlaylist.setOnClickListener {
             startActivity(Intent(this, PlaylistEditorActivity::class.java))
         }
-        // Thumb reachability: the button lives at the bottom, above the nav bar.
-        // The inset goes on the *margin* (lifting the button), not padding:
-        // padding would stretch the button down behind the nav bar.
-        val baseBottomMargin =
-            (binding.newPlaylist.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
-        ViewCompat.setOnApplyWindowInsetsListener(binding.newPlaylist) { v, windowInsets ->
-            val inset = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = baseBottomMargin + inset
+        // Home tab bar (Round 1 fixes, round 12): same bar as the
+        // dashboard and the chooser. Edge-to-edge pattern from the
+        // chooser: the bar extends behind the navigation bar and
+        // grows by the inset, so the tabs keep their full height.
+        // The New playlist button sits above the bar now, so it no
+        // longer needs its own inset lift — the bar owns the inset.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomBar.root) { v, windowInsets ->
+            val insets = selfHandledInsets(windowInsets)
+            if (TabBar.isWideShell(resources)) {
+                // Wide shell: the bar is the sidebar — full pane
+                // height, never grown; its own edge's inset as its
+                // padding, bottom inset so the last tab clears the
+                // gesture bar.
+                val rightSide = TabBar.sidebarOnRight(this)
+                v.updatePadding(
+                    left = if (rightSide) 0 else insets.left,
+                    top = insets.top,
+                    right = if (rightSide) insets.right else 0,
+                    bottom = insets.bottom,
+                )
+            } else {
+                v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
+                v.updateLayoutParams { height = bottomBarHeightPx() + insets.bottom }
             }
-            windowInsets
+            WindowInsetsCompat.CONSUMED
         }
+        TabBar.applySidebarSide(this, binding.bottomBar.root)
+        TabBar.bind(
+            this, binding.bottomBar, TabBar.Tab.PLAYLISTS,
+            PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(HOME_DASHBOARD_KEY, true),
+        )
     }
+
+    private fun bottomBarHeightPx(): Int {
+        val tv = TypedValue()
+        return if (theme.resolveAttribute(android.R.attr.actionBarSize, tv, true))
+            TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
+        else (56 * resources.displayMetrics.density).roundToInt()
+    }
+
+    /**
+     * The system-bar insets this screen handles itself. Gated like the
+     * chooser: below API 35 the decor reserves the bar areas itself.
+     */
+    private fun selfHandledInsets(windowInsets: WindowInsetsCompat): androidx.core.graphics.Insets =
+        if (Build.VERSION.SDK_INT >= 35) windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+        else androidx.core.graphics.Insets.NONE
 
     override fun onResume() {
         super.onResume()
+        TabBar.applySidebarSide(this, binding.bottomBar.root)
         playlists.clear()
         playlists.addAll(PlaylistStore.load(this))
         adapter.notifyDataSetChanged()
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
+    // Top bar (Round 1 fixes, round 13): same Settings / Help menu
+    // as the dashboard and the chooser, so the title bar is
+    // consistent on every home screen. Unhandled items (Up) fall
+    // through to the default handling above.
+    override fun onCreateOptionsMenu(menu: Menu): Boolean =
+        TopBar.onCreateOptionsMenu(this, menu)
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean =
+        if (TopBar.onOptionsItemSelected(
+                this, binding.toolbar, item,
+                aboutThisPage = { showAboutThisPage() },
+            )
+        ) true
+        else super.onOptionsItemSelected(item)
+
+    /**
+     * "About this page" (Help menu, Round 1 fixes, round 17): a
+     * short playlists blurb. Builder-composed — Fernando has not
+     * rewritten it the way he rewrote the two welcome messages.
+     */
+    private fun showAboutThisPage() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.about_this_page)
+            .setMessage(R.string.playlists_about_text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     /**

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dashboard card fill: the chooser's section background, rounded.
+     (v0.8.0) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/chooserSectionBackground" />
+    <corners android:radius="12dp" />
+</shape>

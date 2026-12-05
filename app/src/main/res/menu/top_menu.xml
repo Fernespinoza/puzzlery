@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Top bar for the home screens (v0.8.0): Settings and Help live up
+     here now that the bottom bar is the tab bar. Help opens the
+     Contents / Feedback popup; see TopBar.kt. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/settings"
+        android:title="@string/Settings"
+        android:icon="@drawable/ic_action_settings"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/help_menu"
+        android:title="@string/Help"
+        android:icon="@drawable/ic_action_help"
+        app:showAsAction="always" />
+</menu>

@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Material Symbols (Apache 2.0), filled; pathData translated
+         from the sheet's viewBox "0 -960 960 960" (see
+         hidden_files/translate_vectors.py). -->
+    <path
+        android:fillColor="?attr/colorControlNormal"
+        android:pathData="M200 840v-640q0-33 23.5-56.5T280 120h240v80H280v518l200-86 200 86v-278h80v400L480 720 200 840Zm80-640h240-240Zm400 160v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z" />
+</vector>

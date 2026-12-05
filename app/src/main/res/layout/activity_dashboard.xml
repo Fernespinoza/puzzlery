@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home dashboard (v0.8.0): the locked mockup as a layout. Slim status
+     line, Continue (hero + horizontal rail), Random / Load pills, the
+     daily card, the playlists card, and the tab bar. Sections are
+     populated from real data in DashboardActivity; empty sections hide.
+     The root deliberately does NOT fitSystemWindows — the tab bar's
+     inset listener is the single source of truth for the navigation-bar
+     inset, exactly like the chooser (see GameChooser). -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="false"
+    tools:context=".DashboardActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:logo="@drawable/ic_puzzlery_logo" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <ScrollView
+        android:id="@+id/scrollView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:id="@+id/dashboardContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <!-- Slim status line: solves today + best time today. -->
+            <TextView
+                android:id="@+id/statusLine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:paddingTop="4dp"
+                android:paddingBottom="8dp" />
+
+            <!-- Continue: last active game + the ongoing rail. -->
+            <LinearLayout
+                android:id="@+id/continueSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/continueTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dashboard_continue_title"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/continueHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/dashboard_scroll_hint"
+                        android:textSize="12sp"
+                        android:textColor="@color/card_detail_text"
+                        android:visibility="gone" />
+
+                </LinearLayout>
+
+                <!-- Hero: the last active game. One focusable element;
+                     the Resume pill inside is visual only. -->
+                <LinearLayout
+                    android:id="@+id/heroCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/dashboard_card_background"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:padding="16dp"
+                    android:focusable="true"
+                    android:clickable="true">
+
+                    <ImageView
+                        android:id="@+id/heroIcon"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:importantForAccessibility="no" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingLeft="12dp">
+
+                        <TextView
+                            android:id="@+id/heroName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/heroContext"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/heroTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/heroResume"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/pill_filled_background"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:text="@string/dashboard_resume"
+                        android:textColor="@android:color/white"
+                        android:textStyle="bold"
+                        android:textSize="16sp"
+                        android:importantForAccessibility="no" />
+
+                </LinearLayout>
+
+                <!-- Ongoing games: a horizontally scrolling rail of cards,
+                     built in code (one focusable element per card). -->
+                <HorizontalScrollView
+                    android:id="@+id/ongoingRailScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/ongoingRail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+
+                </HorizontalScrollView>
+
+            </LinearLayout>
+
+            <!-- Today's dailies. -->
+            <LinearLayout
+                android:id="@+id/dailyCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/dashboard_card_background"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <!-- Leading section icon (Round 1 feedback: the
+                         daily and playlist cards had no icons). -->
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginEnd="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_action_today" />
+
+                    <!-- The daily puzzle's own icon (Round 1 fixes,
+                         round 24): the header matches the Continue
+                         cards, which show the game's icon beside its
+                         name. Set in code; grows in icons-only mode,
+                         where the name leaves the title. -->
+                    <ImageView
+                        android:id="@+id/dailyPuzzleIcon"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="8dp"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/dailyTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dashboard_dailies"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/dailyDate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:textColor="@color/card_detail_text" />
+
+                </LinearLayout>
+
+                <!-- Daily modes side by side (Round 1 fixes, round
+                     24): Easy and Hard sit in two columns, like the
+                     day cells in the Stats calendar, instead of two
+                     stacked rows \u2014 the stacked rows left dead space
+                     on the right of the card. Each column carries its
+                     own Practice + Play buttons UNDER its text,
+                     Practice on the left, Play (or Continue / Replay)
+                     on the right. Each button is its own focusable
+                     element with a full label; the column keeps its
+                     own tap and spoken summary. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/dailyEasyRow"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:focusable="true"
+                        android:clickable="true">
+
+                        <TextView
+                            android:id="@+id/dailyEasyMode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/dailyEasyStreak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/dailyEasyStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <!-- Spacer (round 28): the columns stretch to
+                             the taller one's height, and this pushes
+                             the buttons to the bottom so both columns'
+                             button rows sit at the same level. -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/dailyEasyPractice"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="40dp"
+                                android:background="@drawable/pill_background"
+                                android:text="@string/daily_practice"
+                                android:textAllCaps="false"
+                                android:textSize="14sp" />
+
+                            <Button
+                                android:id="@+id/dailyEasyPlay"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="8dp"
+                                android:minHeight="40dp"
+                                android:background="@drawable/pill_filled_background"
+                                android:text="@string/play"
+                                android:textAllCaps="false"
+                                android:textColor="@android:color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/dailyDivider"
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="?android:attr/listDivider" />
+
+                    <LinearLayout
+                        android:id="@+id/dailyHardRow"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:focusable="true"
+                        android:clickable="true">
+
+                        <TextView
+                            android:id="@+id/dailyHardMode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/dailyHardStreak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/dailyHardStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/card_detail_text"
+                            android:textStyle="bold"
+                            android:importantForAccessibility="no" />
+
+                        <!-- Spacer (round 28): see the Easy column. -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/dailyHardPractice"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="40dp"
+                                android:background="@drawable/pill_background"
+                                android:text="@string/daily_practice"
+                                android:textAllCaps="false"
+                                android:textSize="14sp" />
+
+                            <Button
+                                android:id="@+id/dailyHardPlay"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="8dp"
+                                android:minHeight="40dp"
+                                android:background="@drawable/pill_filled_background"
+                                android:text="@string/play"
+                                android:textAllCaps="false"
+                                android:textColor="@android:color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Load / Random pills pinned above the tab bar (Round 1
+         fixes, round 24): one fixed bottom unit, the same shape as
+         the Games screen, so the two home screens match. The tab
+         bar keeps its own inset handling inside the stack. -->
+    <LinearLayout
+        android:id="@+id/bottomStack"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="?attr/chooserSectionBackground"
+        android:elevation="8dp"
+        android:orientation="vertical">
+
+        <!-- Load / Random pills: Load left, Random right (mockup).
+             Icon + text are one centred group (Round 1 feedback:
+             a Button's drawableStart pins the icon to the pill's
+             left edge while the text centres on its own). -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <LinearLayout
+                android:id="@+id/loadPill"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/pill_background"
+                android:clickable="true"
+                android:contentDescription="@string/dashboard_load"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_action_folder_open" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:text="@string/dashboard_load"
+                    android:textAllCaps="true"
+                    android:textSize="15sp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/randomPill"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/pill_background"
+                android:clickable="true"
+                android:contentDescription="@string/dashboard_random"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_action_shuffle" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:text="@string/dashboard_random"
+                    android:textAllCaps="true"
+                    android:textSize="15sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <include
+            android:id="@+id/bottomBar"
+            layout="@layout/tab_bar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize" />
+
+    </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

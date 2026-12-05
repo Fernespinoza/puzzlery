@@ -389,6 +389,7 @@ int midend_tilesize(midend *me);
 #ifdef ANDROID
 const char * midend_android_preset_menu_get_encoded_params(midend *me, int id);
 void midend_android_cursor_visibility(midend *me, int visible);
+char *midend_android_state_export(midend *me);
 void midend_purge_states(midend *me);
 void changed_state(drawing *dr, int can_undo, int can_redo);
 void purging_states(drawing *dr);
@@ -784,6 +785,14 @@ struct game {
     bool is_timed;
     bool (*timing_state)(const game_state *state, game_ui *ui);
     int flags;
+#ifdef ANDROID
+    /* Puzzlery: optional per-game text export of the current
+     * state, for the TalkBack virtual grids. Returns a malloc'd
+     * string (caller frees with sfree) or NULL. Only Loopy
+     * implements it so far; see midend_android_state_export. */
+    char *(*android_state_export)(const game_state *state,
+                                  const game_drawstate *ds);
+#endif
 };
 
 #define GET_HANDLE_AS_TYPE(dr, type) ((type*)((dr)->handle))

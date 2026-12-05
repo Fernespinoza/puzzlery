@@ -71,6 +71,13 @@ interface GameEngine {
 
     fun timerTick()
     fun htmlHelpTopic(): String?
+    /**
+     * A text snapshot of the current board from the game's
+     * optional android_state_export hook (Loopy only so far),
+     * for the TalkBack virtual grids. Null when the game has no
+     * export or nothing to export yet.
+     */
+    fun androidStateExport(): String?
     fun keyEvent(x: Int, y: Int, k: Int)
     fun restartEvent()
     fun solveEvent()
@@ -115,6 +122,7 @@ interface GameEngine {
             override fun requestKeys(backend: BackendName, params: String?, palisadeFullCursor: Boolean): KeysResult? = null
             override fun timerTick() {}
             override fun htmlHelpTopic(): String? = null
+            override fun androidStateExport(): String? = null
             override fun keyEvent(x: Int, y: Int, k: Int) {}
             override fun restartEvent() {}
             override fun solveEvent() {}

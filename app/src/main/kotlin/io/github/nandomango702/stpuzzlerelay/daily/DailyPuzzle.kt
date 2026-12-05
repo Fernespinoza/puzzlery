@@ -151,6 +151,8 @@ object DailyPuzzle {
         "daily_attempt_usedsolve_${mode.name.lowercase()}_$dateStr"
     private fun attemptUsedRestartKey(dateStr: String, mode: Mode) =
         "daily_attempt_usedrestart_${mode.name.lowercase()}_$dateStr"
+    private fun attemptLastPlayedKey(dateStr: String, mode: Mode) =
+        "daily_attempt_lastplayed_${mode.name.lowercase()}_$dateStr"
 
     /**
      * Records the current state of an in-progress [dateStr]/[mode] attempt.
@@ -182,8 +184,16 @@ object DailyPuzzle {
             // Tiny permanent marker so the stats calendar can show this day
             // as attempted long after the full board was purged.
             if (started) putBoolean(attemptedDayKey(dateStr, mode), true)
+            // Dashboard (v0.8.0): last-played stamp, so an in-progress
+            // attempt orders against ordinary boards in Continue.
+            putLong(attemptLastPlayedKey(dateStr, mode), System.currentTimeMillis())
         }
     }
+
+    /** Last-played stamp (epoch ms) of an in-progress attempt, or -1. */
+    fun attemptLastPlayed(context: Context, dateStr: String, mode: Mode): Long =
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .getLong(attemptLastPlayedKey(dateStr, mode), -1L)
 
     /** Saved board of an in-progress attempt, or null if there is none. */
     fun attemptSave(context: Context, dateStr: String, mode: Mode): String? =
@@ -280,7 +290,12 @@ object DailyPuzzle {
     enum class ModeState { NOT_STARTED, IN_PROGRESS, SOLVED }
 
     /** State of one mode on one day, plus the solve time when solved. */
-    data class DayModeState(val state: ModeState, val solveMillis: Long?)
+    data class DayModeState(
+        val state: ModeState,
+        val solveMillis: Long?,
+        /** Elapsed ms of the in-progress attempt, when a timer was saved. */
+        val attemptMillis: Long? = null,
+    )
 
     /** Marker key for "this mode was attempted on this date" (tiny, kept for history). */
     private fun attemptedDayKey(dateStr: String, mode: Mode) =
@@ -302,7 +317,10 @@ object DailyPuzzle {
         if (dayAttempted(context, dateStr, mode) ||
             (dateStr == todayString() && hasResumableAttempt(context, dateStr, mode))
         ) {
-            return DayModeState(ModeState.IN_PROGRESS, null)
+            return DayModeState(
+                ModeState.IN_PROGRESS, null,
+                attemptTimer(context, dateStr, mode).takeIf { it >= 0 },
+            )
         }
         return DayModeState(ModeState.NOT_STARTED, null)
     }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Puzzlery logo (REVISED Nov 30, 2026): four squares with ROUNDED
+     corners (rx=5), straight edges; blue square's right corners stay
+     sharp so the speaker flows out of it. Blue speaker growing out of
+     the second square, one arc. Master SVG is
+     files/logo/puzzlery-logo.svg (viewBox 0 0 124 124). Used as the
+     top-bar logo (app:logo) and the application logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="124"
+    android:viewportHeight="124">
+    <path
+        android:fillColor="#ea4335"
+        android:pathData="M13,8h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#1e9bf0"
+        android:pathData="M13,36h19v24h-19Q8,60 8,55V41Q8,36 13,36z" />
+    <path
+        android:fillColor="#34a853"
+        android:pathData="M13,64h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#fbbc04"
+        android:pathData="M13,92h14a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-14a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#1e9bf0"
+        android:pathData="M32,36L66,8L66,88L32,60z" />
+    <path
+        android:fillColor="#1e9bf0"
+        android:pathData="M73,8A40,40 0 0,1 73,88L73,75A27,27 0 0,0 73,21z" />
+</vector>

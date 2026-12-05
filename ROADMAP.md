@@ -188,14 +188,21 @@ in their version slots — only the headline content moved.)_
 
 ## Planned for v0.8.0: Home dashboard
 - **Home dashboard** — opening the app lands on a dashboard instead
-  of the full games list: a Continue card for your last played game
-  (labeled by context — playlist, daily, or general), today's daily
-  with Easy / Hard status and your streak, shortcuts to your most
-  recent puzzles, playlists (runs in progress offer Continue), and
-  a quick-stats strip (total solves, time played, puzzles cleared).
-  The full chooser stays one tap away via an All games entry, and
-  the bottom bar is unchanged. Needs one new piece of data — a
-  short recents list; everything else already exists.
+  of the full games list. The locked design lives in
+  `files/dashboard-design-decisions.md` (the mockup Fernando
+  approved Nov 27, 2026): a slim status line (solves today, best
+  time today), a Continue zone (headline = last active game, plus a
+  horizontal rail of up to 4 ongoing boards), Load / Random pills
+  under it, today's daily card (Easy / Hard rows with current and
+  best streaks), and in-progress playlists (title arrow opens all
+  playlists). A labeled tab bar — Dashboard, Games, Dailies,
+  Playlists, Stats — replaces the old icon-only bottom bar; the
+  leftmost tab is the home screen, and the Home dashboard toggle
+  in Settings swaps Dashboard and Games there. Settings and Help
+  move to the top bar. Every card and row is one focusable element
+  speaking a full summary. Round 1 is the dashboard shell with
+  real data plus the new Material icons on dashboard surfaces
+  only; Round 2 is the full-app icon swap.
 - **TalkBack, Phase 2** — next tranche of grid puzzles (Loopy, Keen).
 
 ## Planned for v0.9.0: Home-screen widget

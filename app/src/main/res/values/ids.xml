@@ -10,4 +10,23 @@
     <item name="tb_action_uncover_cell" type="id" />
     <item name="tb_action_flag_cell" type="id" />
     <item name="tb_action_chord_cell" type="id" />
+    <item name="tb_action_describe_cell" type="id" />
+    <!-- Loopy: one cycle action per edge of the focused tile.
+         The largest tile in any grid type has 14 edges
+         (Spectres), so there are 14 ids; a tile simply uses its
+         first N, in clockwise order. -->
+    <item name="tb_action_cycle_edge_1" type="id" />
+    <item name="tb_action_cycle_edge_2" type="id" />
+    <item name="tb_action_cycle_edge_3" type="id" />
+    <item name="tb_action_cycle_edge_4" type="id" />
+    <item name="tb_action_cycle_edge_5" type="id" />
+    <item name="tb_action_cycle_edge_6" type="id" />
+    <item name="tb_action_cycle_edge_7" type="id" />
+    <item name="tb_action_cycle_edge_8" type="id" />
+    <item name="tb_action_cycle_edge_9" type="id" />
+    <item name="tb_action_cycle_edge_10" type="id" />
+    <item name="tb_action_cycle_edge_11" type="id" />
+    <item name="tb_action_cycle_edge_12" type="id" />
+    <item name="tb_action_cycle_edge_13" type="id" />
+    <item name="tb_action_cycle_edge_14" type="id" />
 </resources>

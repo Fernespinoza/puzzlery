@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tab label colour (v0.8.0): the active tab takes the tab blue,
+     inactive tabs take the theme's primary text colour. Driven by the
+     label's own selected state, so re-binding can never leave a stale
+     colour behind. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/tab_active" />
+    <item android:color="?android:attr/textColorPrimary" />
+</selector>

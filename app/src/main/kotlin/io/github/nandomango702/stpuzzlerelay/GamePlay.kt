@@ -17,6 +17,7 @@ import android.content.res.Configuration.NAVIGATION_TRACKBALL
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Resources
 import android.graphics.Color
+import android.util.TypedValue
 import android.graphics.PointF
 import android.net.Uri
 import android.os.Build
@@ -58,6 +59,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.util.TypedValueCompat.pxToDp
 import androidx.core.view.ViewCompat
+import androidx.core.view.updatePadding
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeProviderCompat
 import androidx.core.view.WindowInsetsCompat
@@ -532,6 +534,8 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
         state.edit().apply {
             remove(SAVED_GAME_PREFIX + key)
             remove(SAVED_COMPLETED_PREFIX + key)
+            remove(DashboardData.savedParamsKey(key))
+            remove(DashboardData.savedLastPlayedKey(key))
             // The remembered preset belongs to general play; a playlist
             // reset must not forget it.
             if (playlistName == null) remove(LAST_PARAMS_PREFIX + backend)
@@ -584,6 +588,12 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
                 }
                 putString(SAVED_GAME_PREFIX + key, saved)
                 putBoolean(SAVED_COMPLETED_PREFIX + key, everCompleted)
+                // Dashboard (v0.8.0): the board's preset and a last-played
+                // stamp, so Continue can show the size and order by recency.
+                gameEngine.currentParams?.let {
+                    putString(DashboardData.savedParamsKey(key), it)
+                }
+                putLong(DashboardData.savedLastPlayedKey(key), System.currentTimeMillis())
                 // Persist the solve timer alongside the board, so leaving and coming
                 // back resumes the clock instead of resetting it.
                 val timerKey = SAVED_TIMER_PREFIX + key
@@ -956,6 +966,60 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
     }
 
     /**
+     * One Loopy state export from the engine, for the TalkBack
+     * grid's model. Only Loopy implements the export hook; the
+     * backend check keeps the call honest if this is ever reached
+     * from another game.
+     */
+    /** A Loopy engine export plus the frontend's centring origin for it. */
+    data class LoopyCapture(
+        val export: String,
+        val originX: Float,
+        val originY: Float,
+    )
+
+    fun captureLoopyBoard(): LoopyCapture? {
+        if (currentBackend != LOOPY) return null
+        if (gameView.wDip <= 0 || gameView.hDip <= 0) return null
+        val export = gameEngine.androidStateExport() ?: return null
+        val gameSize = gameEngine.gameSizeInGameCoords
+        val inset = boardBottomInset()
+        return LoopyCapture(
+            export,
+            // android.c centres the game in the view: (view − game)/2,
+            // the same origin captureBoardTexts reports.
+            originX = (gameView.wDip - gameSize.x) / 2f,
+            originY = (gameView.hDip - inset - gameSize.y) / 2f,
+        )
+    }
+
+    /**
+     * GameView calls this after a Loopy grid cycle action (the
+     * engine tap already sent). Like Pattern, there is no
+     * selection mirror — the cycle acts at once — so this only
+     * speaks the result: the tile's fresh label from a
+     * re-capture. The solve announcement is the shared
+     * completion path in completedInternal, as for every game.
+     */
+    fun loopyTalkBackEdgeChanged(position: Int, modelBefore: LoopyGridModel) {
+        val after = gameView.currentLoopyTalkBackModel() ?: modelBefore
+        if (position !in 0 until after.faceCount) return
+        announceForTalkBack(after.label(this, position))
+    }
+
+    /**
+     * GameView calls this when a TalkBack user activates a Loopy
+     * tile (double-tap): speak the neighbour summary — what lies
+     * across each of the tile's edges (Fernando's call,
+     * 2026-12-01).
+     */
+    fun loopyTalkBackSummary(position: Int) {
+        val model = gameView.currentLoopyTalkBackModel() ?: return
+        if (position !in 0 until model.faceCount) return
+        announceForTalkBack(model.summary(this, position))
+    }
+
+    /**
      * GameView calls this after a Mines grid activation (the
      * engine input, if any, already sent). Like Pattern, there
      * is no selection mirror — a Mines activation acts at once —
@@ -999,8 +1063,35 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
                     )
                 )
                 .append('.')
+            // A flag toggle can complete a neighbouring number:
+            // name each clue it satisfied, so the player knows
+            // that number can now be activated to uncover the
+            // rest of its squares (Fernando, 2026-12-04).
+            for (dr in -1..1) for (dc in -1..1) {
+                if (dr == 0 && dc == 0) continue
+                val nr = row + dr
+                val nc = col + dc
+                if (nr !in 0 until after.h || nc !in 0 until after.w) continue
+                if (!modelBefore.isSatisfied(nr, nc) && after.isSatisfied(nr, nc)) {
+                    if (sb.lastOrNull() != '.') sb.append('.')
+                    sb.append(' ')
+                        .append(getString(R.string.tb_mines_clue_satisfied))
+                        .append(": ")
+                        .append(after.label(this, nr, nc))
+                    if (sb.lastOrNull() != '.') sb.append('.')
+                }
+            }
         }
         announceForTalkBack(sb.toString())
+    }
+
+    /** GameView calls this for the Mines Describe surroundings action. */
+    fun minesTalkBackDescribe(virtualId: Int, model: MinesGridModel) {
+        if (virtualId !in 0 until model.w * model.h) return
+        val row = virtualId / model.w
+        val col = virtualId % model.w
+        if (model.stateAt(row, col) != MinesCellState.NUMBER) return
+        announceForTalkBack(model.surroundingsReport(this, row, col))
     }
 
     private fun announceForTalkBack(message: String) {
@@ -1069,6 +1160,31 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
         ViewCompat.setOnApplyWindowInsetsListener(gameView) { v, windowInsets ->
             gameViewResized()
             WindowInsetsCompat.CONSUMED
+        }
+        // Landscape: the control bar down the right side must reach
+        // the right screen edge and meet the top bar at the corner.
+        // The fitsSystemWindows chain held the content back from that
+        // edge by the side system-bar inset while the AppBar drew
+        // full width, leaving a black gap beside the bar. So the root
+        // takes no side padding in landscape, and the buttons view
+        // paints the bar colour across its full bounds (its Compose
+        // content only paints behind the keys themselves). Portrait
+        // replicates the platform's fitsSystemWindows padding.
+        ViewCompat.setOnApplyWindowInsetsListener(_binding.root) { v, windowInsets ->
+            val bars = windowInsets.getInsets(systemBars() or displayCutout())
+            if (resources.configuration.orientation == ORIENTATION_LANDSCAPE) {
+                v.updatePadding(left = 0, top = 0, right = 0, bottom = bars.bottom)
+                val barColour = TypedValue()
+                theme.resolveAttribute(R.attr.keyboardBackground, barColour, true)
+                _binding.buttons.setBackgroundColor(barColour.data)
+            } else {
+                v.updatePadding(
+                    left = bars.left, top = bars.top,
+                    right = bars.right, bottom = bars.bottom
+                )
+                _binding.buttons.setBackgroundColor(Color.TRANSPARENT)
+            }
+            windowInsets
         }
         buttons = _binding.buttons.apply {
             onKeyListener.value = { c: Int, isRepeat: Boolean ->
@@ -1474,18 +1590,15 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
     /**
      * Exits back to the screen that launched this game. StatsActivity
      * stays in the task beneath GamePlay, so a plain finish() lands
-     * back on it with its tab and month untouched. The Daily screen
-     * lives inside the chooser, so finishing there asks the chooser
-     * to re-open it on resume. Anything else keeps the historical
-     * behaviour: navigate up to the chooser.
+     * back on it with its tab and month untouched — the same holds for
+     * the dashboard. Anything else keeps the historical behaviour:
+     * navigate up to the chooser. (Round 26 removed the daily pop-up:
+     * a daily game exits to its launching screen like any other.)
      */
     private fun exitToOrigin() {
         when (launchOrigin) {
             ORIGIN_STATS -> finish()
-            ORIGIN_DAILY -> {
-                GameChooser.requestDailyReopen()
-                finish()
-            }
+            ORIGIN_DASHBOARD -> finish()
             else -> startChooserAndFinish()
         }
     }
@@ -2335,6 +2448,13 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
         statusBar.text = statusBarText
         setStatusBarVisibility(statusBarHeight != 0)
         gameEngine.setViewCallbacks(gameView)
+        // inflateContent replaced the game view, and the TalkBack
+        // grid helpers live on the view: the new view has none
+        // until something installs them. At game start that is
+        // setDragModeFor, but the rotation path never calls it —
+        // so after a rotation the board had no TalkBack tiles at
+        // all, for every grid game (Fernando's report, 2026-12-04).
+        gameView.refreshTalkBackGrid()
         setKeyboardVisibility(startingBackend, newConfig)
         refreshColours()
         val isNight = isNight(newConfig)
@@ -2456,6 +2576,15 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
                 putLong(countKey, state.getLong(countKey, 0) + 1)
                 val timeKey = TOTAL_TIME_PREFIX + backend
                 putLong(timeKey, state.getLong(timeKey, 0) + final)
+                // Dashboard (v0.8.0): today's solve count and fastest time.
+                // Same guards as the totals, so daily, playlist and normal
+                // solves all count, and Show-solution / restarted runs never do.
+                val today = DailyPuzzle.todayString()
+                val dayCountKey = DashboardData.solveDayCountKey(today)
+                putLong(dayCountKey, state.getLong(dayCountKey, 0) + 1)
+                val dayBestKey = DashboardData.solveDayBestKey(today)
+                val prevBest = state.getLong(dayBestKey, -1)
+                if (prevBest < 0 || final < prevBest) putLong(dayBestKey, final)
             }
         }
         // Daily puzzle: remember today's completion (first completion wins).
@@ -2566,7 +2695,7 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
         val useGrid = style == "grid"
         dialogBinding.otherGame.setCompoundDrawablesWithIntrinsicBounds(
             0,
-            if (useGrid) R.drawable.ic_action_view_as_grid else R.drawable.ic_action_view_as_list,
+            if (useGrid) R.drawable.ic_action_grid_view else R.drawable.ic_action_view_as_list,
             0,
             0
         )
@@ -2864,8 +2993,8 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
         const val EXTRA_ORIGIN = "launch_origin"
         /** Launched from StatsActivity (calendar day or per-puzzle preset). */
         const val ORIGIN_STATS = "stats"
-        /** Launched from the chooser's Daily screen. */
-        const val ORIGIN_DAILY = "daily"
+        /** Launched from the home dashboard. */
+        const val ORIGIN_DASHBOARD = "dashboard"
         private val DIMENSIONS = Pattern.compile("(\\d+)( ?)x\\2(\\d+)(.*)")
         /**
          * Storage key for a puzzle preset's best time, shared with the

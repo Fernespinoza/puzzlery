@@ -53,6 +53,18 @@ object PrefsConstants {
     const val SHOW_COMPLETION_BADGES_KEY = "showCompletionBadges"
     /** Preset progression (v0.7.0): chooser taps deal the next unsolved preset. */
     const val PRESET_PROGRESSION_KEY = "presetProgression"
+    /** Home dashboard (v0.8.0): the dashboard is the app's home screen. */
+    const val HOME_DASHBOARD_KEY = "homeDashboard"
+    /** Wide shell (v0.8.0): which side the tab sidebar stands on — "left" or "right". */
+    const val SIDEBAR_SIDE_KEY = "sidebarSide"
+    /** Dashboard (v0.8.0): per-slot preset params, written at save time. */
+    const val SAVED_PARAMS_PREFIX = "savedParams_"
+    /** Dashboard (v0.8.0): per-slot last-played stamp (epoch ms), written at save time. */
+    const val SAVED_LAST_PLAYED_PREFIX = "savedLastPlayed_"
+    /** Dashboard (v0.8.0): legit solves per day, written at solve time. */
+    const val SOLVE_DAY_COUNT_PREFIX = "solveDayCount_"
+    /** Dashboard (v0.8.0): fastest legit solve per day, written at solve time. */
+    const val SOLVE_DAY_BEST_PREFIX = "solveDayBest_"
     const val BEST_TIME_PREFIX = "bestTime_"
     /** Favorite presets (v0.7.0): Boolean true in the state store, keyed exactly like best times. */
     const val FAVORITE_PRESET_PREFIX = "favoritePreset_"

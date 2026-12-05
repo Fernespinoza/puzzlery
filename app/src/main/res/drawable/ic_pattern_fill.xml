@@ -1,10 +1,12 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <!-- A filled square: the Fill mode glyph (tinted at runtime). -->
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Material Symbols (Apache 2.0), filled; pathData translated
+         from the sheet's viewBox "0 -960 960 960" (see
+         hidden_files/translate_vectors.py). -->
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M3,3h18v18H3z" />
+        android:fillColor="?attr/colorControlNormal"
+        android:pathData="m255 43 43-43 347.69 347.69Q669 371 669 404.63q0 33.62-23 56.37L468 639q-23 23-54 23t-54-23L182 461q-23-22.77-23-56.44 0-33.66 23-56.44L371 159 255 43Zm159 159L215 401h398L414 202Zm287 455.85Q680 636.7 680 607q0-17.35 8-37.17Q696 550 710 529q8-13 19.5-28t22.5-28q11 13 22.5 28t19.5 28q14 21 22 40.83 8 19.82 8 37.17 0 29.7-21.21 50.85-21.21 21.15-51 21.15T701 657.85ZM80 961v-121h800V961H80Z" />
 </vector>
