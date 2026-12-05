@@ -263,6 +263,7 @@ Version %s"</string>
     <string name="tb_loopy_shape_quad">Four-sided tile</string>
     <string name="tb_loopy_shape_nsided">%1$d-sided tile</string>
     <string name="tb_loopy_label_clue">%1$s, clue %2$d</string>
+    <string name="tb_loopy_tile_ref">Tile %1$d</string>
     <string name="tb_loopy_label_no_clue">%1$s, no clue</string>
     <string name="tb_loopy_status_satisfied">Clue satisfied</string>
     <string name="tb_loopy_status_too_many">Too many lines for this clue</string>
@@ -295,8 +296,18 @@ Version %s"</string>
     <string name="tb_loopy_cycle_action">Cycle %1$s edge, currently %2$s</string>
     <string name="tb_loopy_summary_header">Neighbours.</string>
     <string name="tb_loopy_summary_outside">Across %1$s: outside the board</string>
+    <string name="tb_loopy_summary_outside_group">Outside the board: %1$s</string>
+    <string name="tb_loopy_clue_only">clue %1$d</string>
+    <string name="tb_loopy_no_clue_only">no clue</string>
     <string name="tb_loopy_summary_neighbour">Across %1$s: %2$s</string>
     <string name="tb_loopy_summary_corner_complete">Corner between %1$s and %2$s: junction complete</string>
+    <string name="tb_loopy_endpoints_prefix">Endpoints</string>
+    <string name="tb_loopy_endpoint">%1$s corner: %2$s</string>
+    <string name="tb_loopy_vertex_quiet">no lines yet</string>
+    <string name="tb_loopy_vertex_complete">junction complete</string>
+    <string name="tb_loopy_vertex_line_end">line end</string>
+    <string name="tb_loopy_vertex_line_end_forced">line end, only way on is the %1$s edge</string>
+    <string name="tb_loopy_vertex_line_end_dead">line end with no way on</string>
     <string name="tb_loopy_summary_corner_line_end">Corner between %1$s and %2$s: line end</string>
     <string name="tb_loopy_summary_corner_line_end_forced">Corner between %1$s and %2$s: line end, only way on is the %3$s edge</string>
     <string name="tb_loopy_summary_corner_line_end_dead">Corner between %1$s and %2$s: line end with no way on</string>

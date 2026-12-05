@@ -1001,10 +1001,20 @@ class GamePlay : ActivityWithLoadButton(), OnSharedPreferenceChangeListener, Gam
      * re-capture. The solve announcement is the shared
      * completion path in completedInternal, as for every game.
      */
-    fun loopyTalkBackEdgeChanged(position: Int, modelBefore: LoopyGridModel) {
+    fun loopyTalkBackEdgeChanged(
+        position: Int,
+        modelBefore: LoopyGridModel,
+        edgeIndex: Int,
+    ) {
         val after = gameView.currentLoopyTalkBackModel() ?: modelBefore
         if (position !in 0 until after.faceCount) return
-        announceForTalkBack(after.label(this, position))
+        val sb = StringBuilder(after.label(this, position))
+        // The vertex check (Fernando, 2026-12-05): append the
+        // junction state at the cycled edge's two endpoints.
+        after.edgeEndpointReport(this, position, edgeIndex)?.let {
+            sb.append(' ').append(it)
+        }
+        announceForTalkBack(sb.toString())
     }
 
     /**

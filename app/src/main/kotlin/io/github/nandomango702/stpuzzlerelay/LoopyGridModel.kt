@@ -95,6 +95,16 @@ class LoopyGridModel private constructor(
     /** The swipe position of a face index. */
     fun positionOf(faceIndex: Int): Int = positionByFace[faceIndex]
 
+    /**
+     * True when every face speaks the same shape word. The
+     * summary then drops shape names as redundant (Fernando,
+     * 2026-12-05) and speaks them only on mixed tilings such
+     * as Snub-Square or Penrose kite/dart.
+     */
+    private val uniformShape: Boolean by lazy {
+        faces.map { shapeKey(it) }.distinct().size <= 1
+    }
+
     /** The face across [edge] from [face], or null at the board's edge. */
     fun neighbour(face: Face, edge: Edge): Face? {
         val other = when (face.index) {
@@ -130,17 +140,57 @@ class LoopyGridModel private constructor(
         return clockwise.drop(start) + clockwise.take(start)
     }
 
+    /** The clock hour (1–12) of a centre-out vector: 12 at the top. */
+    private fun hourFor(dx: Float, dy: Float): Int {
+        val turns = atan2(dx, -dy) / (2f * Math.PI.toFloat())
+        val hour = ((turns * 12f).roundToInt() % 12 + 12) % 12
+        return if (hour == 0) 12 else hour
+    }
+
     /**
      * The clock hour (1–12) naming the direction from the face's
      * centre through [edge]'s midpoint: 12 at the top, 3 at the
      * right, each hour a 30° step.
      */
-    fun clockHour(face: Face, edge: Edge): Int {
-        val dx = edge.midX - face.centerX
-        val dy = edge.midY - face.centerY
-        val turns = atan2(dx, -dy) / (2f * Math.PI.toFloat())
-        val hour = ((turns * 12f).roundToInt() % 12 + 12) % 12
-        return if (hour == 0) 12 else hour
+    fun clockHour(face: Face, edge: Edge): Int =
+        hourFor(edge.midX - face.centerX, edge.midY - face.centerY)
+
+    data class CornerName(val cornerIndex: Int, val hour: Int, val ordinal: Int)
+
+    /**
+     * Clock names for the face's corners, mirroring [clockNames]:
+     * hours from the centre through each polygon point, with
+     * ordinals disambiguating corners that share an hour,
+     * assigned in clockwise order (the polygon's winding is read
+     * off its signed area, as in [edgesClockwise]).
+     */
+    fun cornerNames(face: Face): List<CornerName> {
+        val n = face.polygon.size
+        if (n == 0) return emptyList()
+        val p = face.polygon
+        var area2 = 0f
+        for (i in p.indices) {
+            val a = p[i]
+            val b = p[(i + 1) % n]
+            area2 += a.first * b.second - b.first * a.second
+        }
+        val order = if (area2 >= 0) (0 until n).toList()
+            else listOf(0) + (n - 1 downTo 1).toList()
+        val hours = (0 until n).map { k ->
+            hourFor(p[k].first - face.centerX, p[k].second - face.centerY)
+        }
+        val counts = hours.groupingBy { it }.eachCount()
+        val seen = mutableMapOf<Int, Int>()
+        val ordinals = IntArray(n)
+        for (k in order) {
+            val h = hours[k]
+            ordinals[k] = if (counts[h]!! > 1) {
+                val next = (seen[h] ?: 0) + 1
+                seen[h] = next
+                next
+            } else 0
+        }
+        return (0 until n).map { k -> CornerName(k, hours[k], ordinals[k]) }
     }
 
     /**
@@ -390,13 +440,17 @@ class LoopyGridModel private constructor(
 
     /** "3 o'clock" / "first 3 o'clock" — the spoken name of one edge's direction. */
     private fun directionPhrase(context: Context, name: ClockName): String =
-        if (name.ordinal > 0) {
+        directionPhrase(context, name.hour, name.ordinal)
+
+    /** "3 o'clock" / "first 3 o'clock" from a raw hour and ordinal. */
+    private fun directionPhrase(context: Context, hour: Int, ordinal: Int): String =
+        if (ordinal > 0) {
             context.getString(
                 R.string.tb_loopy_direction_ordinal,
-                ordinalWord(context, name.ordinal), name.hour,
+                ordinalWord(context, ordinal), hour,
             )
         } else {
-            context.getString(R.string.tb_loopy_direction, name.hour)
+            context.getString(R.string.tb_loopy_direction, hour)
         }
 
     /** "3 o'clock line" / "first 3 o'clock line (mistake)" for one named edge. */
@@ -461,7 +515,15 @@ class LoopyGridModel private constructor(
     fun label(context: Context, position: Int): String {
         val face = faceAt(position)
         val shape = shapeWord(context, face)
+        // Every tile carries its stable reading-order number
+        // first (Fernando, 2026-12-04): tiles are sorted
+        // top-to-bottom, left-to-right, so the number is a
+        // spatial anchor a player can build a mental map on,
+        // on irregular tilings (Penrose, Cairo) as much as on
+        // squares.
         val sb = StringBuilder(
+            context.getString(R.string.tb_loopy_tile_ref, position + 1)
+        ).append(", ").append(
             if (face.clue >= 0) {
                 context.getString(R.string.tb_loopy_label_clue, shape, face.clue)
             } else {
@@ -472,12 +534,20 @@ class LoopyGridModel private constructor(
             sb.append(' ').append(it).append('.')
         }
         val names = clockNames(face)
-        if (names.all { it.edge.state == LoopyEdgeState.UNSET && !it.edge.error }) {
+        // Only set edges are named (Fernando, 2026-12-04): an
+        // unset edge is the default the player can infer, so
+        // listing every edge buries the ones that carry
+        // information. The full per-edge picture stays in the
+        // cycle actions and the summary.
+        val setNames = names.filter {
+            it.edge.state != LoopyEdgeState.UNSET || it.edge.error
+        }
+        if (setNames.isEmpty()) {
             sb.append(' ').append(context.getString(R.string.tb_loopy_edges_all_unset)).append('.')
         } else {
             sb.append(' ').append(context.getString(R.string.tb_loopy_edges_prefix))
                 .append(": ")
-                .append(names.joinToString(", ") { edgeEntry(context, it) })
+                .append(setNames.joinToString(", ") { edgeEntry(context, it) })
                 .append('.')
         }
         return sb.toString()
@@ -496,36 +566,112 @@ class LoopyGridModel private constructor(
      * the neighbouring tile's shape, clue and clue status, or the
      * outside of the board.
      */
+    /**
+     * The vertex status at both endpoints of one edge of the
+     * tile at [position], spoken after that edge is cycled
+     * (Fernando, 2026-12-05): each endpoint named by its corner
+     * direction, with its junction state in the corner
+     * vocabulary — complete, line end (with its way on when
+     * forced), or no lines yet. The endpoints of polygon-order
+     * edge p are corners p and p+1: corner k sits between edges
+     * k−1 and k.
+     */
+    fun edgeEndpointReport(
+        context: Context,
+        position: Int,
+        edgeIndex: Int,
+    ): String? {
+        val face = faceAt(position)
+        val n = face.edgeIndices.size
+        val p = face.edgeIndices.indexOf(edgeIndex)
+        if (p < 0 || n == 0) return null
+        val states = cornerStates(face)
+        val byCorner = cornerNames(face).associateBy { it.cornerIndex }
+        val edgeNames = clockNames(face).associateBy { it.edge.index }
+        val parts = listOf(p, (p + 1) % n).map { k ->
+            val st = states[k]
+            val nm = byCorner[k] ?: return null
+            val status = when (st.kind) {
+                CornerKind.QUIET ->
+                    context.getString(R.string.tb_loopy_vertex_quiet)
+                CornerKind.COMPLETE ->
+                    context.getString(R.string.tb_loopy_vertex_complete)
+                CornerKind.LINE_END ->
+                    context.getString(R.string.tb_loopy_vertex_line_end)
+                CornerKind.LINE_END_DEAD ->
+                    context.getString(R.string.tb_loopy_vertex_line_end_dead)
+                CornerKind.LINE_END_FORCED -> {
+                    val wayName = st.wayOn?.let { edgeNames[it.index] }
+                    if (wayName != null) {
+                        context.getString(
+                            R.string.tb_loopy_vertex_line_end_forced,
+                            directionPhrase(context, wayName),
+                        )
+                    } else {
+                        context.getString(R.string.tb_loopy_vertex_line_end)
+                    }
+                }
+            }
+            context.getString(
+                R.string.tb_loopy_endpoint,
+                directionPhrase(context, nm.hour, nm.ordinal), status,
+            )
+        }
+        return context.getString(R.string.tb_loopy_endpoints_prefix) +
+            ": " + parts.joinToString(". ") + "."
+    }
+
     fun summary(context: Context, position: Int): String {
         val face = faceAt(position)
         val sb = StringBuilder(context.getString(R.string.tb_loopy_summary_header))
+        // Neighbour compression (Fernando, 2026-12-05): real
+        // neighbours walk clockwise as before; directions that
+        // leave the board are collected and spoken once, grouped
+        // at the end, instead of interleaving the walk. Shape
+        // words are spoken only on mixed tilings — on a uniform
+        // grid every neighbour has the tile's own shape.
+        val outside = mutableListOf<ClockName>()
         for (name in clockNames(face)) {
-            sb.append(' ')
-            val direction = directionPhrase(context, name)
             val other = neighbour(face, name.edge)
             if (other == null) {
-                sb.append(
-                    context.getString(R.string.tb_loopy_summary_outside, direction)
-                )
-            } else {
-                val desc = if (other.clue >= 0) {
-                    context.getString(
+                outside.add(name)
+                continue
+            }
+            sb.append(' ')
+            val direction = directionPhrase(context, name)
+            val desc = StringBuilder(
+                context.getString(
+                    R.string.tb_loopy_tile_ref, positionOf(other.index) + 1)
+            ).append(", ").append(
+                when {
+                    other.clue >= 0 && uniformShape -> context.getString(
+                        R.string.tb_loopy_clue_only, other.clue)
+                    other.clue >= 0 -> context.getString(
                         R.string.tb_loopy_label_clue,
                         shapeWord(context, other).lowercase(), other.clue,
                     )
-                } else {
-                    context.getString(
+                    uniformShape -> context.getString(
+                        R.string.tb_loopy_no_clue_only)
+                    else -> context.getString(
                         R.string.tb_loopy_label_no_clue,
                         shapeWord(context, other).lowercase(),
                     )
                 }
-                val status = statusText(context, other, short = true)
-                sb.append(
-                    context.getString(R.string.tb_loopy_summary_neighbour, direction, desc)
-                )
-                if (status != null) sb.append(", ").append(status)
-            }
+            ).toString()
+            val status = statusText(context, other, short = true)
+            sb.append(
+                context.getString(R.string.tb_loopy_summary_neighbour, direction, desc)
+            )
+            if (status != null) sb.append(", ").append(status)
             sb.append('.')
+        }
+        if (outside.isNotEmpty()) {
+            sb.append(' ').append(
+                context.getString(
+                    R.string.tb_loopy_summary_outside_group,
+                    outside.joinToString(", ") { directionPhrase(context, it) },
+                )
+            ).append('.')
         }
         // Corner (junction) states — Fernando's ruling, 2026-12-01:
         // they live here in the summary, not in the swipe label.

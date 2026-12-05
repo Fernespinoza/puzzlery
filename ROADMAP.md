@@ -186,7 +186,7 @@ in their version slots — only the headline content moved.)_
   room. A design pass precedes the build.
 
 
-## Planned for v0.8.0: Home dashboard
+## Shipped in v0.8.0: The UI update (Dec 5, 2026)
 - **Home dashboard** — opening the app lands on a dashboard instead
   of the full games list. The locked design lives in
   `files/dashboard-design-decisions.md` (the mockup Fernando
@@ -203,14 +203,21 @@ in their version slots — only the headline content moved.)_
   speaking a full summary. Round 1 is the dashboard shell with
   real data plus the new Material icons on dashboard surfaces
   only; Round 2 is the full-app icon swap.
-- **TalkBack, Phase 2** — next tranche of grid puzzles (Loopy, Keen).
+- **TalkBack, Phase 2** — Loopy shipped in this release; Keen
+  moved to v0.9.0 (Fernando's call, Dec 4, 2026). Also in this
+  release: the Loopy speech package (tile numbers, compressed
+  summaries, vertex endpoint reports), Mines surroundings
+  reports, the TalkBack rotation fix, and TalkBack actions
+  taking priority over the swap left/right toggle.
 
 ## Planned for v0.9.0: Home-screen widget
 - **Widget** — two actions from the home screen: quick-play a random
   game, and open the daily picker. No need to open the app and hunt
   for them first.
-- **TalkBack, Phase 2** — the remaining tractable grid puzzles, so
-  1.0 is the finish line rather than the whole project.
+- **TalkBack, Phase 2** — Keen and the remaining tractable grid
+  puzzles, so 1.0 is the finish line rather than the whole
+  project. Loopy interaction round 2 also lands here: edge
+  stops inside a tile and the batch actions for forced states.
 
 ## v1.0 milestone: TalkBack / accessibility
 Built incrementally: every release from v0.4.0 on ships a named
@@ -224,7 +231,7 @@ project. The phases:
 - **Phase 2** — virtual-view grids (`ExploreByTouchHelper`): full
   move entry via TalkBack, shipped in per-release tranches so it
   never lands as one lump — Solo in v0.6.0, then Pattern and Mines
-  (v0.7.0), Loopy and Keen (v0.8.0), and the remaining tractable
+  (v0.7.0), Loopy (v0.8.0), Keen (v0.9.0), and the remaining tractable
   grid puzzles in v0.9.0. Order: cell-based grid games first;
   pointer-path games are out of scope (below).
 
@@ -286,6 +293,15 @@ a 1.0.
   asking for a Play listing, or Fernando reopening it.
 
 ## Update log
+- **v0.8.0** (Dec 5, 2026) — The UI update: home dashboard
+  (status line, Continue zone, daily card, labeled tab bar),
+  full icon refresh and the new logo, the landscape sidebar
+  layout with its side setting, TalkBack full play for Loopy
+  on all 18 grid types with the speech package (tile numbers,
+  junction portrayal, compressed summaries, vertex endpoint
+  reports), Mines Describe surroundings and clue-satisfied
+  announcements, the TalkBack rotation fix, and TalkBack grid
+  actions taking priority over the swap left/right toggle.
 - **v0.7.0** (Nov 27, 2026) — Preset progression: favorite
   presets (starred from Stats rows, in the backup export), solved
   check marks, the smart chooser deal with its Settings toggle,

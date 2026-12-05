@@ -1182,7 +1182,7 @@ class GameView(context: Context, attrs: AttributeSet?) : View(context, attrs), V
         val button = talkBackButton(LEFT_BUTTON)
         parent.sendKey(point, button)
         parent.sendKey(point, button + RELEASE)
-        parent.loopyTalkBackEdgeChanged(position, model)
+        parent.loopyTalkBackEdgeChanged(position, model, edge.index)
     }
 
     /**

@@ -48,8 +48,12 @@ object TalkBackSupport {
         // the shared "(untested)" phrase, until a TalkBack-first
         // player validates the tranche.
         SOLO to Level.FULL_PLAY,
-        // Verified 2026-10-31: clue rows exact; drawn lines are not text.
-        LOOPY to Level.CLUES_ONLY,
+        // Phase 2 grid shipped in v0.8.0 (this release): full
+        // play via the virtual grid on all 18 grid types,
+        // labelled untested until a TalkBack-first player
+        // validates it. (Its Describe level was verified
+        // 2026-10-31: clue rows exact; drawn lines are not text.)
+        LOOPY to Level.FULL_PLAY,
         // Phase 2 grid shipped in v0.7.0 (this release): full play
         // via the virtual grid, labelled untested until a
         // TalkBack-first player validates it. (Pattern had no
