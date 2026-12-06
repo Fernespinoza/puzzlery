@@ -4,7 +4,7 @@
     <string name="app_name">Puzzlery Solo Tester</string>
     <!-- The one place the tester page URL lives: swap this for a
          feedback-form link later without hunting through code. -->
-    <string name="tester_feedback_url">https://forms.gle/ZF6JXrdcx4BCUTcq7</string>
+    <string name="tester_feedback_url">https://fernespinoza.github.io/puzzlery/testers.html</string>
     <string name="tester_brief_title">Solo TalkBack tester</string>
     <string name="tester_brief_intro">This is a testing build of Puzzlery. It contains only Solo, the Sudoku game, and it installs beside the regular app — your regular games are not affected.</string>
     <string name="tester_brief_play">Play Solo</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overrides the main app_name for this variant only. -->
+    <string name="app_name">Puzzlery Mines Tester</string>
+    <!-- The one place the tester page URL lives: swap this for a
+         feedback-form link later without hunting through code. -->
+    <string name="tester_feedback_url">https://fernespinoza.github.io/puzzlery/testers.html</string>
+    <string name="tester_brief_title">Mines TalkBack tester</string>
+    <string name="tester_brief_intro">This is a testing build of Puzzlery. It contains only Mines, the mine-hunting game, and it installs beside the regular app. Your regular games are not affected.</string>
+    <string name="tester_brief_play">Play Mines</string>
+    <string name="tester_brief_try_heading">What to try</string>
+    <string name="tester_brief_try">Swipe to move between cells. Each cell says whether it is covered, flagged, or uncovered, and an uncovered number says its value. Open a cell\'s actions menu to uncover it, flag it, or chord a number that has enough flags around it. Flagging speaks the count of marked mines. On an uncovered number, the Describe surroundings action tells you how many squares around it are still unmarked and how many are marked, and whether the clue is satisfied. When your flags complete a clue, the game announces that the clue is satisfied.</string>
+    <string name="tester_brief_collects">This build collects nothing. No accounts, no analytics, no network.</string>
+    <string name="tester_brief_feedback">Feedback: open the tester page and answer the short question list.</string>
+    <string name="tester_brief_open_page">Open the tester page</string>
+</resources>

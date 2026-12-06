@@ -83,11 +83,11 @@ class GameChooser : ActivityWithLoadButton(), OnSharedPreferenceChangeListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (BuildConfig.TESTER_BUILD) {
-            // Solo tester build: there is no chooser — every route
+            // Tester builds: there is no chooser — every route
             // "home" (Back from a game, the MAIN intent filter) lands
             // on the brief screen instead. This also keeps the
             // automatic update check below unreachable in that build.
-            startActivity(Intent().setClassName(this, TESTER_BRIEF_ACTIVITY))
+            startActivity(Intent().setClassName(this, BuildConfig.TESTER_BRIEF_CLASS))
             finish()
             return
         }

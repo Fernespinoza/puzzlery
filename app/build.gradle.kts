@@ -47,24 +47,47 @@ android {
         resValue("string", "issues_url", issuesURL())
     }
 
-    // Editions. "standard" is the shipping app, unchanged. "solotester"
-    // is the single-puzzle TalkBack validation build: its own package id
-    // (installs beside the main app), the update check compiled out via
-    // BuildConfig.TESTER_BUILD, and a brief screen instead of the
-    // chooser. All tester-only code and resources live in
-    // src/solotester/, so the standard variant ships none of them.
+    // Editions. "standard" is the shipping app, unchanged. The three
+    // tester flavors are the single-puzzle TalkBack validation builds:
+    // each has its own package id (installs beside the main app), the
+    // update check compiled out via BuildConfig.TESTER_BUILD, and a
+    // brief screen instead of the chooser (BuildConfig.TESTER_BRIEF_CLASS
+    // names the flavor's brief activity). All tester-only code and
+    // resources live in src/<flavor>/, so the standard variant ships
+    // none of them.
     flavorDimensions += "edition"
     productFlavors {
         create("standard") {
             dimension = "edition"
             buildConfigField("boolean", "TESTER_BUILD", "false")
+            buildConfigField("String", "TESTER_BRIEF_CLASS", "\"\"")
         }
         create("solotester") {
             dimension = "edition"
             applicationId = "io.github.nandomango702.stpuzzlerelay.solotester"
             versionCode = 1
-            versionName = "0.6.0-tester1"
+            versionName = "0.8.0-tester1"
             buildConfigField("boolean", "TESTER_BUILD", "true")
+            buildConfigField("String", "TESTER_BRIEF_CLASS",
+                "\"io.github.nandomango702.stpuzzlerelay.SoloTesterBriefActivity\"")
+        }
+        create("minestester") {
+            dimension = "edition"
+            applicationId = "io.github.nandomango702.stpuzzlerelay.minestester"
+            versionCode = 1
+            versionName = "0.8.0-tester1"
+            buildConfigField("boolean", "TESTER_BUILD", "true")
+            buildConfigField("String", "TESTER_BRIEF_CLASS",
+                "\"io.github.nandomango702.stpuzzlerelay.MinesTesterBriefActivity\"")
+        }
+        create("loopytester") {
+            dimension = "edition"
+            applicationId = "io.github.nandomango702.stpuzzlerelay.loopytester"
+            versionCode = 1
+            versionName = "0.8.0-tester1"
+            buildConfigField("boolean", "TESTER_BUILD", "true")
+            buildConfigField("String", "TESTER_BRIEF_CLASS",
+                "\"io.github.nandomango702.stpuzzlerelay.LoopyTesterBriefActivity\"")
         }
     }
 

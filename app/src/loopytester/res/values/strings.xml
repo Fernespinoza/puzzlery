@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overrides the main app_name for this variant only. -->
+    <string name="app_name">Puzzlery Loopy Tester</string>
+    <!-- The one place the tester page URL lives: swap this for a
+         feedback-form link later without hunting through code. -->
+    <string name="tester_feedback_url">https://fernespinoza.github.io/puzzlery/testers.html</string>
+    <string name="tester_brief_title">Loopy TalkBack tester</string>
+    <string name="tester_brief_intro">This is a testing build of Puzzlery. It contains only Loopy, the loop-drawing game, and it installs beside the regular app. Your regular games are not affected.</string>
+    <string name="tester_brief_play">Play Loopy</string>
+    <string name="tester_brief_try_heading">What to try</string>
+    <string name="tester_brief_try">Swipe to move between tiles. Each tile gives its number, its shape, and its clue. Open a tile\'s actions menu to cycle one of its edges: the actions name each edge by its clock direction and its current state. Double-tap a tile for a summary of the tiles around it and the state of the junctions at its corners. From the game menu you can change the grid type. Penrose, with its kite and dart tiles, and Hats are the newest grid types to try.</string>
+    <string name="tester_brief_collects">This build collects nothing. No accounts, no analytics, no network.</string>
+    <string name="tester_brief_feedback">Feedback: open the tester page and answer the short question list.</string>
+    <string name="tester_brief_open_page">Open the tester page</string>
+</resources>
