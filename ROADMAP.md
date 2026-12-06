@@ -182,8 +182,9 @@ in their version slots — only the headline content moved.)_
   in TalkBack, in all 29 games that have it.
 - **Themes decision** (Nov 26, 2026) — more themes plus a true
   custom theme option headline their own release after the v0.8.0
-  home dashboard; the home-screen widget shifts later to make
-  room. A design pass precedes the build.
+  home dashboard. Sequencing settled Dec 6, 2026: the widget
+  ships first as v0.9.0, themes headline v0.10.0. A design pass
+  precedes the build.
 
 
 ## Shipped in v0.8.0: The UI update (Dec 5, 2026)
@@ -218,6 +219,15 @@ in their version slots — only the headline content moved.)_
   puzzles, so 1.0 is the finish line rather than the whole
   project. Loopy interaction round 2 also lands here: edge
   stops inside a tile and the batch actions for forced states.
+
+## Planned for v0.10.0: Themes
+- **Themes** — the preset themes (yellow on black, yellow on
+  blue, greyscale, warm, cool, retro) plus a true custom theme
+  option, from the Nov 26, 2026 design notes
+  (`files/themes-design-notes.md`). Fernando's lean: presets
+  theme the furniture (menus, board background, grid, chrome)
+  and leave the game pieces' own colours distinct. A design
+  pass precedes the build.
 
 ## v1.0 milestone: TalkBack / accessibility
 Built incrementally: every release from v0.4.0 on ships a named
