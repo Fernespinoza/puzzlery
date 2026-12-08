@@ -3534,6 +3534,31 @@ else if (typeof define === 'function' && define['amd'])
         'counts. Tap a cell to cycle its domino: blank, +, −, ' +
         'neutral, blank. Long-press — or right-click — a cell to ' +
         'cycle the blank and cannot-be-blank marks directly.' },
+    /* Filling has NO pencil marks — verified against the shipped
+     * WASM (Node harness, Dec 8 2026, closing the batch-1 open
+     * item). Unlike Keen/Towers/Unequal, filling.c is not a
+     * latin.c game: Tatham's manual ch. 29.1 lists no pencil
+     * feature for it (right-click pencil, Return pencil toggle
+     * and M appear only in the Solo/Unequal/Keen/Towers
+     * chapters), and the engine agrees. Captured evidence, board
+     * 13x9 seed test-seed-1, colours [[255,255,255],[0,0,0],
+     * [179,179,179],[230,230,230],[255,217,217],[0,153,0],
+     * [128,128,128]]: right-click (button 1), middle (button 2),
+     * key 0x20D (Return/CURSOR_SELECT), raw Return (13), Space,
+     * arrows+Return, left/right drags and M/m all produce only
+     * the normal entry — one text {x:68,y:68,s:34,c:5,t:"3"} at
+     * cell (0,0), s = digitFont (tilesize/2), c = 5 (user green)
+     * — or the manual's multi-select fill; M returns unhandled.
+     * Exhaustive scans (every key 0-127 after a right-click,
+     * every key 0-599 after a left click, each followed by
+     * digits) produced zero pencil texts, and no draw-stream
+     * element in any state (initial, selected, entered, solved)
+     * ever uses colour index 6. The same harness on Keen
+     * produces pencil texts immediately (button 1 + '3' ->
+     * {x:97,y:141,s:44,c:6,t:"3"}, accumulating and toggling),
+     * so the detection works — Filling simply has no pencil
+     * rendering to classify. Hence pencilColour stays -1 and
+     * no enginePencil flag: do not re-enable on a guess. */
     filling: { name: 'Filling', sizeLabel: '13×9', input: 'digit',
       desc: 'The board is divided into regions. Every cell of ' +
         'a region holds the same number: the size of the ' +
