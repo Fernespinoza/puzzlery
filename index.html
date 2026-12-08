@@ -638,6 +638,8 @@
       .gsign.u { top: 1px; left: 50%; transform: translateX(-50%); }
       .gsign.d { bottom: 1px; left: 50%; transform: translateX(-50%); }
       #g-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; width: min(92vw, 450px); margin: 0.4rem 0 0.8rem; }
+      /* Filling's Android pad is two columns (digits, blank, Clear). */
+      #g-pad.filling-pad { grid-template-columns: repeat(2, 1fr); }
       #g-pad button[data-action="clear"] { font-size: 0.95rem; }
       .gcell.small { font-size: 0.8rem; }
       .gcell.filled { background: var(--cell-ink); color: var(--cell-bg); }
@@ -1203,6 +1205,7 @@
            inline for its portrait pad). */
         .gamescreen > #pad,
         .gamescreen > #g-pad { grid-template-columns: repeat(3, 1fr) !important; }
+        #g-pad.filling-pad { grid-template-columns: repeat(2, 1fr) !important; }
         /* Sidebar extras fill the bar: switch / special buttons on
            their own row, the cursor arrow pad at full bar width. */
         .gamescreen > .sideextras { align-items: stretch; margin-top: 0; margin-bottom: 4px; }
@@ -4236,7 +4239,10 @@ else if (typeof define === 'function' && define['amd'])
   }
   function setMark(on, announce) {
     markMode = on;
-    pencilBtn.textContent = 'Mark: ' + (on ? 'on' : 'off');
+    /* Only Mark games (Light Up) relabel the shared toggle —
+     * Keen's button must keep saying Pencil. */
+    if (DEFS[curGame] && DEFS[curGame].altMode)
+      pencilBtn.textContent = 'Mark: ' + (on ? 'on' : 'off');
     pencilBtn.setAttribute('aria-pressed', String(on));
     if (announce) say('Mark mode ' + (on ? 'on — taps mark cells as no-bulb.' : 'off — taps place bulbs.'));
   }
@@ -4294,6 +4300,7 @@ else if (typeof define === 'function' && define['amd'])
     builtW = w; builtH = h;
   }
   function rebuildDigitPad(maxDigit) {
+    padEl.classList.toggle('filling-pad', curGame === 'filling');
     const key = 'digit:' + maxDigit;
     if (key === padKey) return;
     padKey = key;
@@ -4344,6 +4351,7 @@ else if (typeof define === 'function' && define['amd'])
     }
   }
   function hidePad() {
+    padEl.classList.remove('filling-pad');
     padKey = 'none';
     padEl.innerHTML = '';
     padEl.hidden = true;
@@ -4354,13 +4362,15 @@ else if (typeof define === 'function' && define['amd'])
    * the Android app: the ⇄ switch (touch <-> cursor input) where
    * Android shows one, and the cursor arrow pad with its two
    * action buttons for Mines (flag / reveal) and Pattern (fill /
-   * mark). Keen, Towers and Unequal have no switch and no pad in
+   * mark). Towers and Unequal have no switch and no pad in
    * the app — their bars are just the digit pad, Clear and the
-   * pencil toggle, which the web bar already has. Undo / Redo
+   * pencil toggle, which the web bar already has. Keen's bar
+   * adds the ⇄ switch below its pad, Clear and pencil toggle
+   * (Fernando's Android screenshots, batch-1 audit). Undo / Redo
    * stay pinned at the bottom of the bar (web rule), not up
    * under the switch as Android orders them. */
   const SIDE_CFG = {
-    keen: {}, towers: {}, unequal: {},
+    keen: { sw: true }, towers: {}, unequal: {},
     filling: { sw: true },
     map: { sw: true },
     mines: { sw: true, swOn: true, pad: 'mines' },
@@ -5971,16 +5981,16 @@ else if (typeof define === 'function' && define['amd'])
      input: tap | pair | drag2 | path | lattice-edges | lattice-dots | canvas | undead */
   var DEFS = {
     blackbox: { name: 'Black Box', input: 'tap', desc: 'Fire rays from the edge squares. Mark where the hidden balls are: a ray that hits a ball stops, one passing beside a ball turns. Tap an inside square to mark a ball, tap an edge square to fire its ray.' },
-    bridges: { name: 'Bridges', input: 'pair', desc: 'Join the islands with bridges so each island has exactly its number of bridges. At most two bridges between a pair, no crossing. Tap one island, then the island to build toward.' },
+    bridges: { name: 'Bridges', input: 'pair', desc: 'Join the islands with bridges so each island has exactly its number of bridges. At most two bridges between a pair, no crossing. Drag from an island toward another island to build a bridge, and drag again for the second bridge — or tap one island, then the island to build toward. Tapping a bridge changes it.' },
     cube: { name: 'Cube', input: 'tap', desc: 'Roll the cube across the net by tapping a square next to it, picking up every paint colour without falling off the edge or retracing onto a face that is already painted.' },
-    dominosa: { name: 'Dominosa', input: 'pair', desc: 'Pair up neighbouring numbers into dominoes so every domino of the set is used exactly once. Tap a number, then its partner.' },
+    dominosa: { name: 'Dominosa', input: 'pair', desc: 'Pair up neighbouring numbers into dominoes so every domino of the set is used exactly once. Tap a number, then its partner. Long-press — or right-click — on the line between two numbers to mark a divider where no domino can lie.' },
     fifteen: { name: 'Fifteen', input: 'tap', desc: 'Slide the tiles into the gap until the numbers run in order, 1 to 15, with the gap last. Tap a tile next to the gap.' },
     flip: { name: 'Flip', input: 'tap', desc: 'Tap a square to flip it and its neighbours. Turn every square lit to finish.' },
     flood: { name: 'Flood', input: 'tap', desc: 'Flood the board from the top-left square: tap any square of a colour to flood the connected region that colour. Fill the whole board within the move limit.' },
-    galaxies: { name: 'Galaxies', input: 'lattice-dots', desc: 'Divide the board into regions, one per dot, each with rotational symmetry around its dot. Tap between squares to place or remove a wall.' },
+    galaxies: { name: 'Galaxies', input: 'lattice-dots', alt: 'Arrow markers', desc: 'Divide the board into regions, one per dot, each with rotational symmetry (a half-turn) around its dot. Tap a lattice point to place or remove a dot, and drag from a dot to draw the boundary line of its region. Turn Arrow markers on, then tap a square, to note which dot that square belongs to.' },
     guess: { name: 'Guess', input: 'canvas', desc: 'Mastermind: work out the hidden row of coloured pegs. Tap colours from the palette (or type 1 to 6) to fill a guess; black pegs are right colour and place, white pegs right colour only.' },
     inertia: { name: 'Inertia', input: 'tap', desc: 'Slide the ball by tapping a neighbouring square to set its direction. It rolls until it hits a wall. Collect every gem; the mines end the game.' },
-    loopy: { name: 'Loopy', input: 'lattice-edges', desc: 'Draw one single loop along the grid lines so every numbered square has exactly that many loop edges. Tap an edge to draw, tap again for a cross, again to clear.' },
+    loopy: { name: 'Loopy', input: 'lattice-edges', desc: 'Draw one single loop along the grid lines so every numbered square has exactly that many loop edges. Tap an edge to draw a line, and tap it again to clear it. Right-click — or long-press — an edge to mark a cross where no line can go, and again to clear the cross.' },
     mosaic: { name: 'Mosaic', input: 'tap', alt: 'Mark', desc: 'Fill squares so each numbered square ends up with exactly that many filled squares in its 3 by 3 neighbourhood. Tap to fill; use Mark mode to note known-empty squares.' },
     net: { name: 'Net', input: 'tap', alt: 'Turn back', desc: 'Rotate the pipe squares until every pipe connects into one network powered from the centre. Tap to rotate clockwise; Turn back mode rotates the other way.' },
     netslide: { name: 'Netslide', input: 'tap', extra: 'netslide', desc: 'Slide whole rows and columns with the arrows around the edge until every pipe connects into one powered network.' },
@@ -6496,6 +6506,27 @@ else if (typeof define === 'function' && define['amd'])
     }
   }
 
+  /* Long-press (touch / pen / mouse hold) = the engine's second
+   * button at the pressed point: Black Box's suspected-ball mark,
+   * Dominosa's boundary divider, and the second action of every
+   * other tap game — the touch equivalent of right-click, which
+   * the Android app exposes the same way. suppressUntil swallows
+   * the click / contextmenu the browser fires on release. */
+  function addLongPress(el, fire) {
+    var timer = null;
+    el.addEventListener('pointerdown', function (ev) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; fire(ev); }, 550);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) {
+      el.addEventListener(t, function () { if (timer) { clearTimeout(timer); timer = null; } });
+    });
+  }
+  function longPressSecondButton(ev, px, py) {
+    if (!session || session.completed) return;
+    session.suppressUntil = Date.now() + 900;
+    doMove(function () { api.clickPx(px, py, 1); });
+  }
   function buildGrid(s, g) {
     var board = $('x-board'), def = session.def;
     /* anchor the DOM grid exactly over the drawn grid (some boards
@@ -6523,6 +6554,15 @@ else if (typeof define === 'function' && define['amd'])
       btn.addEventListener('contextmenu', onCellRightClick);
       btn.addEventListener('keydown', onCellKey);
       btn.addEventListener('focus', function () { session.focusIdx = +btn.getAttribute('data-ci'); });
+      addLongPress(btn, function (ev) {
+        if (!session || session.completed) return;
+        if (session.def.input !== 'tap' && session.engine !== 'dominosa') return;
+        var r = $('x-boardwrap').getBoundingClientRect(), s2 = session.state;
+        if (!r.width || !s2) return;
+        longPressSecondButton(ev,
+          Math.round((ev.clientX - r.left) / r.width * s2.w),
+          Math.round((ev.clientY - r.top) / r.height * s2.h));
+      });
     });
   }
   function buildOverlay(s, g) {
@@ -6565,12 +6605,17 @@ else if (typeof define === 'function' && define['amd'])
     ov.querySelectorAll('.xdot').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (!session || session.completed) return;
+        if (session.suppressUntil && Date.now() < session.suppressUntil) return;
         doMove(function () { api.clickPx(+btn.getAttribute('data-px'), +btn.getAttribute('data-py'), session.altOn ? 1 : 0); });
       });
       btn.addEventListener('contextmenu', function (ev) {
         ev.preventDefault();
         if (!session || session.completed) return;
+        if (session.suppressUntil && Date.now() < session.suppressUntil) return;
         doMove(function () { api.clickPx(+btn.getAttribute('data-px'), +btn.getAttribute('data-py'), 1); });
+      });
+      addLongPress(btn, function () {
+        longPressSecondButton(null, +btn.getAttribute('data-px'), +btn.getAttribute('data-py'));
       });
     });
   }
@@ -6595,12 +6640,19 @@ else if (typeof define === 'function' && define['amd'])
   function onCellClick(ev) {
     if (!session || session.completed) return;
     if (session.suppressClick) { session.suppressClick = false; return; }
+    if (session.suppressUntil && Date.now() < session.suppressUntil) return;
     var btn = ev.currentTarget, cx = +btn.getAttribute('data-cx'), cy = +btn.getAttribute('data-cy');
     var g = session.geom, def = session.def, c = cellCentre(g, cx, cy);
     var px = eventPx(ev) || c;
     if (def.input === 'tap' || def.input === 'undead') {
       doMove(function () { api.clickPx(px[0], px[1], session.altOn ? 1 : 0); });
     } else if (def.input === 'pair' || def.input === 'drag2' || def.input === 'path') {
+      if (session.engine === 'bridges' && !session.sel && !cellCtx(session.state, g, cx, cy).text) {
+        /* Not an island: a tap on water or on a bridge itself is
+         * the engine's own click (it cycles the bridge there). */
+        doMove(function () { api.clickPx(px[0], px[1], 0); });
+        return;
+      }
       if (!session.sel) {
         session.sel = [cx, cy];
         render(true);
@@ -6631,10 +6683,15 @@ else if (typeof define === 'function' && define['amd'])
     ev.preventDefault();
     if (!session || session.completed) return;
     if (session.suppressClick) { session.suppressClick = false; return; }
+    if (session.suppressUntil && Date.now() < session.suppressUntil) return;
     var btn = ev.currentTarget, cx = +btn.getAttribute('data-cx'), cy = +btn.getAttribute('data-cy');
     var g = session.geom, def = session.def, c = cellCentre(g, cx, cy);
     var px = eventPx(ev) || c;
-    if (def.input === 'tap' || def.input === 'undead') {
+    if (session.engine === 'dominosa') {
+      /* Right-click on a boundary marks a divider (the engine's
+       * second button at the pressed point, near the edge). */
+      doMove(function () { api.clickPx(px[0], px[1], 1); });
+    } else if (def.input === 'tap' || def.input === 'undead') {
       doMove(function () { api.clickPx(px[0], px[1], 1); });
     } else if (session.sel) {
       session.sel = null;
@@ -6646,6 +6703,29 @@ else if (typeof define === 'function' && define['amd'])
   }
   function onCellKey(ev) {
     var btn = ev.currentTarget, g = session.geom;
+    if (session && session.engine === 'fifteen' && !session.completed &&
+        ev.key.indexOf('Arrow') === 0 && session.state) {
+      /* Arrow keys slide a tile into the gap, as in the original:
+       * Left rolls the tile right of the gap leftwards into it. */
+      var gap = null, gi, gj;
+      for (gj = 0; gj < g.rows && !gap; gj++) for (gi = 0; gi < g.cols; gi++) {
+        if (!cellCtx(session.state, g, gi, gj).text) gap = [gi, gj];
+      }
+      if (gap) {
+        var tx = gap[0], ty = gap[1];
+        if (ev.key === 'ArrowLeft') tx = gap[0] + 1;
+        else if (ev.key === 'ArrowRight') tx = gap[0] - 1;
+        else if (ev.key === 'ArrowUp') ty = gap[1] + 1;
+        else if (ev.key === 'ArrowDown') ty = gap[1] - 1;
+        else tx = -1;
+        if (tx >= 0 && ty >= 0 && tx < g.cols && ty < g.rows) {
+          ev.preventDefault();
+          var ccF = cellCentre(g, tx, ty);
+          doMove(function () { api.clickPx(Math.round(ccF[0]), Math.round(ccF[1]), 0); });
+          return;
+        }
+      }
+    }
     if (session && session.engine === 'undead' && !session.completed &&
         (ev.key === '1' || ev.key === '2' || ev.key === '3')) {
       ev.preventDefault();
@@ -6679,6 +6759,15 @@ else if (typeof define === 'function' && define['amd'])
         if (cell) drag = { pts: [cellCentre(session.geom, cell[0], cell[1])], cells: [cell], moved: false };
       } else if (def.input === 'canvas' && session.engine === 'untangle') {
         drag = { pts: [toPx(ev)], raw: true, moved: false };
+      } else if (session.engine === 'bridges' || session.engine === 'cube') {
+        /* Bridges drag-builds from an island; Cube drag-rolls
+         * toward the release square. Both resolve on pointerup
+         * from the start / end cells tracked like a path drag. */
+        var p2 = toPx(ev), cell2 = cellAt(session.geom, p2[0], p2[1]);
+        if (cell2) drag = { pts: [cellCentre(session.geom, cell2[0], cell2[1])], cells: [cell2], moved: false, kind: session.engine };
+      } else if (def.input === 'lattice-dots') {
+        /* Galaxies: drag from a dot draws its boundary line. */
+        drag = { pts: [toPx(ev)], raw: true, moved: false, kind: 'galaxies' };
       }
     });
     wrap.addEventListener('pointermove', function (ev) {
@@ -6703,6 +6792,23 @@ else if (typeof define === 'function' && define['amd'])
       var d = drag; drag = null;
       if (!d.moved || d.pts.length < 2) return;
       session.suppressClick = true;
+      session.suppressUntil = Date.now() + 400;
+      if (d.kind === 'bridges' || d.kind === 'cube') {
+        var aCell = d.cells[0], bCell = d.cells[d.cells.length - 1];
+        if (!aCell || !bCell || (aCell[0] === bCell[0] && aCell[1] === bCell[1])) return;
+        var ca = cellCentre(session.geom, aCell[0], aCell[1]);
+        var cb = cellCentre(session.geom, bCell[0], bCell[1]);
+        if (d.kind === 'bridges') {
+          /* One engine drag from the start island toward the
+           * release square builds (or rebuilds) the bridge. */
+          doMove(function () { api.dragPx(Math.round(ca[0]), Math.round(ca[1]), Math.round(cb[0]), Math.round(cb[1]), 0); });
+        } else {
+          /* Cube: releasing on another square is the tap that
+           * rolls the cube onto it. */
+          doMove(function () { api.clickPx(Math.round(cb[0]), Math.round(cb[1]), 0); });
+        }
+        return;
+      }
       var str = d.pts.map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).join(';');
       doMove(function () { api.dragPath(str, 0); });
     });
@@ -6848,7 +6954,7 @@ else if (typeof define === 'function' && define['amd'])
     cube: {},
     dominosa: { digits: 6, sw: 1 },
     fifteen: {}, flip: {},
-    flood: { pad: 'flood' },
+    flood: { sw: 1, pad: 'flood' },
     galaxies: { sw: 1 },
     guess: { keys: [{ g: 'a', label: 'Letter a key', code: 65 }], sw: 1 },
     inertia: { pad: 'inertia' },
@@ -6998,7 +7104,19 @@ else if (typeof define === 'function' && define['amd'])
         dirs.forEach(function (d) {
           if (!d) { spacer(); return; }
           pk(d[2], d[3], function () {
-            var c = xCurCell();
+            /* Roll from the ball's square: the largest circle in
+             * the draw stream is the ball (gems are diamonds,
+             * mines smaller circles). Fall back to the cursor
+             * square if the ball cannot be located. */
+            var c = null;
+            if (session.state && session.geom) {
+              var bestR = -1, bi, bc;
+              for (bi = 0; bi < session.state.circles.length; bi++) {
+                bc = session.state.circles[bi];
+                if (bc.r > bestR) { bestR = bc.r; c = cellAt(session.geom, bc.x, bc.y); }
+              }
+            }
+            if (!c) c = xCurCell();
             if (!c || !session.geom) return;
             var tx = c[0] + d[0], ty = c[1] + d[1];
             if (tx < 0 || ty < 0 || tx >= session.geom.cols || ty >= session.geom.rows) return;
