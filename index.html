@@ -581,6 +581,25 @@
       #gridView.pat-on #g-clues-left { grid-area: left; }
       #gridView.pat-on #g-clues-right { grid-area: right; }
       #gridView.pat-on #g-board { grid-area: board; min-width: 0; }
+      /* Pattern single shared grid (all layouts): the twrap itself
+       * is the one grid — its column tracks are set inline by
+       * buildBoard to "auto repeat(W, minmax(0,1fr)) auto" and every
+       * clue span and board cell is placed into it explicitly
+       * (display:contents on the strip and board wrappers), so a
+       * column clue and the cells under it are the SAME track, and
+       * a row clue and the cells beside it are the SAME track, at
+       * any width or zoom. The board frame is drawn by 3px borders
+       * on the perimeter cells (classes below), because a border on
+       * a separate board box shifts its inner tracks by the border
+       * width — the drift this replaces. */
+      #gridView.pat-on .twrap { grid-template-areas: none; }
+      #gridView.pat-on #g-board { display: contents; }
+      #gridView.pat-on #g-clues-top, #gridView.pat-on #g-clues-left { display: contents; }
+      #gridView.pat-on #g-clues-bottom, #gridView.pat-on #g-clues-right { display: none; }
+      .gcell.pat-fl { border-left: 3px solid var(--cell-strong); }
+      .gcell.pat-fr { border-right: 3px solid var(--cell-strong); }
+      .gcell.pat-ft { border-top: 3px solid var(--cell-strong); }
+      .gcell.pat-fb { border-bottom: 3px solid var(--cell-strong); }
       #gridView.pat-on .gcell { min-width: 0; min-height: 0; touch-action: none; }
       #gridView.pat-on.pat-pan .gcell { touch-action: auto; }
       #gridView.pat-on #g-clues-left span { white-space: nowrap; }
@@ -4237,6 +4256,11 @@ else if (typeof define === 'function' && define['amd'])
      * and the board still shrinks when space is tight. */
     const wrapEl = view.querySelector('.twrap');
     if (wrapEl) {
+      /* Pattern: the wrap is the single shared grid (see the
+       * pat-on CSS) — its middle tracks ARE the board columns.
+       * Other games keep the wrap's stylesheet layout. */
+      wrapEl.style.gridTemplateColumns = curGame === 'pattern'
+        ? 'auto repeat(' + w + ', minmax(0, 1fr)) auto' : '';
       if (window.matchMedia('(orientation: landscape) and (min-width: 1024px)').matches) {
         const availH = Math.max(140, window.innerHeight - 250);
         wrapEl.style.width = 'min(100%, ' + Math.round(availH * w / h) + 'px)';
@@ -4251,6 +4275,17 @@ else if (typeof define === 'function' && define['amd'])
       b.className = 'gcell';
       b.dataset.x = x; b.dataset.y = y;
       b.setAttribute('role', 'gridcell');
+      if (curGame === 'pattern') {
+        /* Place the cell in the shared wrap grid: column x+2 /
+         * row y+2 (track 1 is the clue track), and give perimeter
+         * cells the 3px frame border the board box no longer has. */
+        b.style.gridColumn = String(x + 2);
+        b.style.gridRow = String(y + 2);
+        if (x === 0) b.classList.add('pat-fl');
+        if (x === w - 1) b.classList.add('pat-fr');
+        if (y === 0) b.classList.add('pat-ft');
+        if (y === h - 1) b.classList.add('pat-fb');
+      }
       b.addEventListener('click', () => tapCell(x, y));
       b.addEventListener('contextmenu', (e) => { e.preventDefault(); rightTapCell(x, y); });
       boardEl.appendChild(b);
@@ -4478,6 +4513,14 @@ else if (typeof define === 'function' && define['amd'])
     } else if (curGame === 'magnets' && magStrips) {
       strips = magStrips;
     }
+    /* Pattern clue font, fitted to the measured cell size so a
+     * row clue never stands taller than its (shared) row track and
+     * a column clue never wider than its column track. */
+    let patFs = '';
+    if (curGame === 'pattern' && cells && cells[0]) {
+      const cw = cells[0].getBoundingClientRect().width;
+      if (cw > 0) patFs = Math.max(8.5, Math.min(16.8, cw * 0.78)).toFixed(1) + 'px';
+    }
     const ids = [['g-clues-top', strips ? strips.top : null],
                  ['g-clues-bottom', strips ? strips.bottom : null],
                  ['g-clues-left', strips ? strips.left : null],
@@ -4511,6 +4554,22 @@ else if (typeof define === 'function' && define['amd'])
             sp.style.lineHeight = '1.25';
           }
           if (id === 'g-clues-left' && curGame === 'pattern') sp.style.textAlign = 'right';
+          if (curGame === 'pattern') {
+            /* Place the clue in the shared wrap grid, on the same
+             * track as its board line: column clues in row 1 over
+             * their column, row clues in column 1 beside their row. */
+            if (id === 'g-clues-top') {
+              sp.style.gridColumn = String(vi + 2);
+              sp.style.gridRow = '1';
+              sp.style.alignSelf = 'stretch';
+            } else if (id === 'g-clues-left') {
+              sp.style.gridColumn = '1';
+              sp.style.gridRow = String(vi + 2);
+              sp.style.alignSelf = 'center';
+              sp.style.justifySelf = 'end';
+            }
+            if (patFs) { sp.style.fontSize = patFs; sp.style.lineHeight = '1.15'; }
+          }
           el.appendChild(sp);
         }
       }
