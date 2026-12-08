@@ -568,6 +568,28 @@
       .cluecol { display: none; flex-direction: column; justify-content: space-around; width: 2rem; text-align: center; font-weight: 600; font-size: 1.05rem; }
       .cluecol.on { display: flex; }
       #g-board { display: grid; flex: 1 1 auto; border: 3px solid var(--cell-strong); background: var(--cell-bg); position: relative; }
+      /* Pattern (pat-on): the board and its clue strips share one
+       * grid, so the column clues sit in the board's own column
+       * track and the row clues in its row track — aligned by
+       * construction at any width — and the board's tracks may
+       * shrink below content size, so a 15x15 or 30x30 board fits
+       * its pane instead of overflowing it. */
+      #gridView.pat-on .twrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: ". top ." "left board right" ". bottom ."; }
+      #gridView.pat-on .midrow { display: contents; }
+      #gridView.pat-on #g-clues-top { grid-area: top; }
+      #gridView.pat-on #g-clues-bottom { grid-area: bottom; }
+      #gridView.pat-on #g-clues-left { grid-area: left; }
+      #gridView.pat-on #g-clues-right { grid-area: right; }
+      #gridView.pat-on #g-board { grid-area: board; min-width: 0; }
+      #gridView.pat-on .gcell { min-width: 0; min-height: 0; touch-action: none; }
+      #gridView.pat-on.pat-pan .gcell { touch-action: auto; }
+      #gridView.pat-on #g-clues-left span { white-space: nowrap; }
+      /* On the 30-wide Hard boards each clue column is only ~9px
+       * wide on a phone; a smaller clue font keeps neighbouring
+       * stacks from running together. */
+      #gridView.pat-dense .cluerow span,
+      #gridView.pat-dense .cluecol span { font-size: 8.5px; }
+      #g-clues-top span.cur, #g-clues-left span.cur { background: #e07b00; color: #111; border-radius: 4px; }
       .gcell { position: relative; aspect-ratio: 1; font-size: 1.25rem; border: 1px solid var(--cell-line); background: var(--cell-bg); color: var(--cell-ink); cursor: pointer; padding: 0; line-height: 1; }
       .gcell.given { font-weight: 700; color: var(--cell-given); }
       .gcell.user { color: var(--cell-user); }
@@ -616,9 +638,9 @@
       .gcell .flagmark { color: #d43a2f; font-size: 1.1rem; }
       .gcell .minenum { font-weight: 700; color: var(--cell-ink); }
       .gcell.minehit { background: #b40000; color: #fff; font-weight: 700; }
-      #g-minesmodes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: min(92vw, 450px); margin: 0.4rem 0 0.8rem; }
-      #g-minesmodes button { font: inherit; font-size: 0.95rem; font-weight: 500; padding: 0.5rem 0.85rem; cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; min-height: 42px; }
-      #g-minesmodes button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      #g-minesmodes, #g-patmodes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: min(92vw, 450px); margin: 0.4rem 0 0.8rem; }
+      #g-minesmodes button, #g-patmodes button { font: inherit; font-size: 0.95rem; font-weight: 500; padding: 0.5rem 0.85rem; cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; min-height: 42px; }
+      #g-minesmodes button[aria-pressed="true"], #g-patmodes button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
       #g-minescount { font-weight: 600; }
       /* ---------- sidebar parity extras (Android bar) ----------
          Per-game play controls that mirror the Android app's
@@ -1411,6 +1433,12 @@
   <button id="g-mode-reveal" type="button" aria-pressed="true">Reveal</button>
   <button id="g-mode-flag" type="button" aria-pressed="false">Flag</button>
   <span id="g-minescount"></span>
+</div>
+<div id="g-patmodes" role="group" aria-label="Pattern mode" hidden>
+  <button id="g-pmode-fill" type="button" aria-pressed="true">Fill</button>
+  <button id="g-pmode-mark" type="button" aria-pressed="false">Mark</button>
+  <button id="g-pmode-erase" type="button" aria-pressed="false">Erase</button>
+  <button id="g-pmode-pan" type="button" aria-pressed="false">Pan</button>
 </div>
 <div id="g-pad" role="group" aria-label="Number pad"></div>
 <div id="g-side2" class="sideextras" role="group" aria-label="Sidebar controls"></div>
@@ -3352,9 +3380,18 @@ else if (typeof define === 'function' && define['amd'])
  *    cell; region membership is derived from a shadow engine
  *    instance's solved board (a region is a connected group of
  *    equal numbers — the game's own definition).
- *  - Pattern: tap cycles unknown -> filled -> marked-off ->
- *    unknown, composed from the engine's own clicks (left sets
- *    filled, right sets marked, middle clears).
+ *  - Pattern: the Android mode bar (Fill / Mark / Erase / Pan)
+ *    picks what a tap or a drag paints. A drag applies ONE
+ *    action, decided by the mode and the cell the drag starts
+ *    on (Fill on a filled cell clears, Mark on a marked cell
+ *    clears), and every cell change is composed from the
+ *    engine's own clicks (left sets filled, right sets marked,
+ *    middle clears) as a SET, never a toggle, so dragging over
+ *    a cell already in the target state leaves it alone. The
+ *    engine only reports completion once every empty cell is
+ *    marked off too, so the page also checks the filled
+ *    picture against the parsed clues and records that win
+ *    itself (see patternPictureComplete).
  *  - Singles: tap cycles plain -> shaded -> circled -> plain
  *    (the engine's own left-click cycle).
  *  - Light Up: tap toggles a bulb; the Mark toggle switches taps
@@ -3436,9 +3473,14 @@ else if (typeof define === 'function' && define['amd'])
     pattern: { name: 'Pattern', sizeLabel: '15×15', input: 'pattern',
       desc: 'Shade cells so each row and column forms the runs ' +
         'of filled cells its clue lists: "3 1" means a run of 3, ' +
-        'a gap, then a run of 1. Tap a cell to cycle it: empty, ' +
-        'then filled, then marked off with an X, then empty ' +
-        'again.' },
+        'a gap, then a run of 1. Completing the picture wins. ' +
+        'Tap cells, or drag across them to paint a whole run at ' +
+        'once, using the mode bar under the board: Fill shades ' +
+        'cells (tapping a shaded cell clears it), Mark crosses ' +
+        'out cells you know are empty, Erase clears, and Pan ' +
+        'lets a drag scroll instead of painting. Right-click ' +
+        'marks. The sidebar ■ and □ buttons shade or mark the ' +
+        'selected cell directly.' },
     singles: { name: 'Singles', sizeLabel: '5×5', input: 'singles',
       desc: 'Every cell starts with a number. Shade some cells ' +
         'so no duplicate of a number stays visible in any row ' +
@@ -3759,6 +3801,11 @@ else if (typeof define === 'function' && define['amd'])
   }
   /* Module-level extras filled by classify() for the renderer. */
   let towersClues = null, magStrips = null, patternClues = null;
+  /* Pattern: the last classified per-cell states (1 marked,
+   * 2 filled, 4 unknown), kept in step by classify() so taps,
+   * drags and the sidebar pad can SET a cell's state from its
+   * current one without re-reading the engine per cell. */
+  let patCells = null;
   let dominoPartner = null, fillBorders = null, fillingMax = 9;
   let mapRegionOf = null, mapRegionColour = null, mapFirstCell = null;
   /* Map parity state: the L-toggled region numbers, the page's
@@ -3912,6 +3959,7 @@ else if (typeof define === 'function' && define['amd'])
       }
       for (let i = 0; i < w * h; i++)
         cells[i].fill = best[i] ? best[i].c : 4;
+      patCells = cells.map(c => c.fill);
     } else if (game === 'singles') {
       const fs = Math.round(s.tilesize * 0.68);
       for (const t of s.texts) {
@@ -4176,7 +4224,11 @@ else if (typeof define === 'function' && define['amd'])
 
   function buildBoard(w, h) {
     boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
+    /* Pattern's tracks must be allowed to shrink below the
+     * cells' content size, or a wide board (15x15, 30x30) sizes
+     * itself by content and overflows its pane on a phone. */
+    boardEl.style.gridTemplateColumns = 'repeat(' + w + ', ' +
+      (curGame === 'pattern' ? 'minmax(0, 1fr)' : '1fr') + ')';
     /* Wide-landscape sizing: fill the board pane — width is the
      * pane width or the available height (viewport minus the
      * header rows and session bar) times the board's aspect
@@ -4394,13 +4446,16 @@ else if (typeof define === 'function' && define['amd'])
           tapCell(selected[0], selected[1]);
         }));
       } else { /* pattern: empty square left of the arrows, filled
-                * square right of them, as in the Android bar */
+                * square right of them, as in the Android bar.
+                * Both buttons SET their state outright — routing
+                * them through the old tap cycle made ■ mark a
+                * filled cell and clear a marked one. */
         pad.appendChild(mk('□', 'Mark the selected square as empty', () => {
-          if (needSel()) rightTapCell(selected[0], selected[1]);
+          if (needSel()) patPadSet(1);
         }));
         pad.appendChild(mk('↑', 'Move cursor up', () => sideMove(0, -1)));
         pad.appendChild(mk('■', 'Fill the selected square', () => {
-          if (needSel()) tapCell(selected[0], selected[1]);
+          if (needSel()) patPadSet(2);
         }));
       }
       pad.appendChild(mk('←', 'Move cursor left', () => sideMove(-1, 0)));
@@ -4434,11 +4489,18 @@ else if (typeof define === 'function' && define['amd'])
       el.style.width = '';
       if (vals) {
         if (id === 'g-clues-top' || id === 'g-clues-bottom')
-          el.style.gridTemplateColumns = 'repeat(' + vals.length + ', 1fr)';
+          el.style.gridTemplateColumns = 'repeat(' + vals.length + ', minmax(0, 1fr))';
         if (id === 'g-clues-left' && curGame === 'pattern') el.style.width = '5.5rem';
-        for (const v of vals) {
+        for (let vi = 0; vi < vals.length; vi++) {
+          const v = vals[vi];
           const sp = document.createElement('span');
           sp.textContent = v === null || v === undefined ? '' : String(v);
+          /* Pattern: highlight the selected cell's row and
+           * column clues, as the reference does for its cursor. */
+          if (curGame === 'pattern' && selected &&
+              ((id === 'g-clues-top' && vi === selected[0]) ||
+               (id === 'g-clues-left' && vi === selected[1])))
+            sp.classList.add('cur');
           if (stacked && id === 'g-clues-top') {
             /* Column clues stack bottom-aligned, next to the board. */
             sp.style.whiteSpace = 'pre-line';
@@ -4708,6 +4770,9 @@ else if (typeof define === 'function' && define['amd'])
               ? ' \u00b7 ' + minesInfo.remain + ' safe squares remain' : '')
           : '';
     } else modesEl.hidden = true;
+    document.getElementById('g-patmodes').hidden = curGame !== 'pattern';
+    view.classList.toggle('pat-on', curGame === 'pattern');
+    view.classList.toggle('pat-dense', curGame === 'pattern' && builtW >= 25);
     boardEl.setAttribute('aria-label',
       def.name + ' board, ' + w + ' by ' + h);
     const mapCols = curGame === 'map' ? mapDisplayColours() : null;
@@ -4870,7 +4935,50 @@ else if (typeof define === 'function' && define['amd'])
         (prevBest === null || secs < prevBest ? ' New best time!' : ''));
   }
 
+  /* Pattern win, page-side: the filled cells' runs match every
+   * row and column clue exactly. The engine's own completion
+   * flag additionally demands that every empty cell be marked
+   * off, which is stricter than the game's rules — a finished
+   * picture is a win whether or not the player bothered to
+   * cross out the gaps — so the page recognises it here. */
+  function patternPictureComplete(model) {
+    if (!patternClues || !model) return false;
+    const w = builtW, h = builtH;
+    const runsOf = (line) => {
+      const out = []; let n = 0;
+      for (const v of line) {
+        if (v) n++;
+        else if (n) { out.push(n); n = 0; }
+      }
+      if (n) out.push(n);
+      return out;
+    };
+    const sameRuns = (got, want) =>
+      got.length === want.length && got.every((v, i) => v === want[i]);
+    let filled = 0;
+    for (let y = 0; y < h; y++) {
+      const line = [];
+      for (let x = 0; x < w; x++) {
+        const f = model.cells[y * w + x].fill === 2;
+        if (f) filled++;
+        line.push(f);
+      }
+      if (!sameRuns(runsOf(line), patternClues.rows[y] || [])) return false;
+    }
+    if (!filled) return false;
+    for (let x = 0; x < w; x++) {
+      const line = [];
+      for (let y = 0; y < h; y++) line.push(model.cells[y * w + x].fill === 2);
+      if (!sameRuns(runsOf(line), patternClues.cols[x] || [])) return false;
+    }
+    return true;
+  }
   function checkSolved(s) {
+    if (curGame === 'pattern') {
+      if (s.completedFlag === 1 || s.status === 1) { handleSolved(); return true; }
+      if (patternPictureComplete(classify(curGame, s))) { handleSolved(); return true; }
+      return false;
+    }
     if (curGame === 'mines') {
       /* Mines' Solve is a reveal, not a win: it fires the
        * completed hook with the status still 0. Record a
@@ -4974,6 +5082,13 @@ else if (typeof define === 'function' && define['amd'])
       cells[i].focus();
       return;
     }
+    if (curGame === 'pattern' && patSuppress) {
+      /* The click trailing a pointer drag: the drag already
+       * applied its action — just land the selection. */
+      patSuppress = false;
+      render(); announceCell(x, y); cells[i].focus(); return;
+    }
+    if (curGame === 'pattern' && patMode === 'pan') { selectOnly(x, y); return; }
     noteMove();
     if (curGame === 'mines') {
       /* web_game_click sends the press+release pair the
@@ -4982,12 +5097,10 @@ else if (typeof define === 'function' && define['amd'])
        * flags, chosen by the Reveal / Flag mode toggle. */
       api.click(x, y, minesMode === 'flag' ? 1 : 0);
     } else if (curGame === 'pattern') {
-      /* Cycle unknown -> filled -> marked -> unknown, composed
-       * from the engine's own clicks: left sets filled, right
-       * sets marked-empty, middle clears to unknown. */
-      if (pre.fill === 2) api.click(x, y, 1);
-      else if (pre.fill === 1) api.click(x, y, 2);
-      else api.click(x, y, 0);
+      /* The mode bar picks the action; the cell's current state
+       * decides the rest (Fill on a filled cell clears it, Mark
+       * on a marked cell clears it), applied as a set. */
+      patSetCell(x, y, patActionFor(pre.fill, 0));
     } else if (curGame === 'singles') {
       api.click(x, y, 0);
     } else if (curGame === 'lightup') {
@@ -5039,13 +5152,149 @@ else if (typeof define === 'function' && define['amd'])
       const pre0 = classify(curGame, api.state()).cells[i];
       if (pre0.wall) { render(); announceCell(x, y); cells[i].focus(); return; }
     }
+    if (curGame === 'pattern' && patSuppress) {
+      /* The contextmenu trailing a right-drag: the drag already
+       * landed its marks — don't apply a second one. */
+      patSuppress = false;
+      render(); announceCell(x, y); cells[i].focus(); return;
+    }
     noteMove();
-    api.click(x, y, 1);
+    if (curGame === 'pattern') {
+      /* The second button is the mark action, whatever the mode
+       * bar says: mark, or clear a cell that is already marked. */
+      const preP = classify(curGame, api.state()).cells[i];
+      patSetCell(x, y, patActionFor(preP.fill, 2));
+    } else {
+      api.click(x, y, 1);
+    }
     const s = render();
     if (checkSolved(s)) { cells[i].focus(); return; }
     if (!noteMinesOutcome(s)) announceCell(x, y);
     cells[i].focus();
   }
+  /* ---- Pattern: mode-based painting — taps, drags, the pad ----
+   * patMode (the Fill / Mark / Erase / Pan bar) plus the cell a
+   * press starts on decide ONE action for the whole gesture,
+   * exactly as the reference plays: in Fill, pressing an empty
+   * or marked cell starts a fill, pressing a filled cell starts
+   * a clear; Mark mirrors that for marks; Erase always clears;
+   * the right button always works as Mark. The action is then
+   * applied to every cell the drag crosses as a SET via
+   * patSetCell — never as a per-cell toggle — so a fill drag
+   * passing over an already-filled cell leaves it filled.
+   * patSetCell composes only engine transitions the shipped
+   * game already proved: left click turns unknown into filled,
+   * right click turns filled or unknown into marked, middle
+   * click turns marked into unknown. A change that needs two
+   * clicks (marked -> filled, filled -> unknown) walks through
+   * unknown / marked on the way. During a drag only the crossed
+   * cells' DOM is patched; the full render lands on release. */
+  let patDrag = null, patSuppress = false;
+  function patActionFor(state, button) {
+    if (button === 2) return state === 1 ? 4 : 1;
+    if (patMode === 'mark') return state === 1 ? 4 : 1;
+    if (patMode === 'erase') return 4;
+    return state === 2 ? 4 : 2;
+  }
+  function patPaintCell(x, y) {
+    const i = y * builtW + x, el = cells[i];
+    if (!el || !patCells) return;
+    const f = patCells[i];
+    el.classList.toggle('filled', f === 2);
+    el.classList.toggle('marked', f === 1);
+    const span = el.firstChild;
+    if (span) span.textContent = f === 1 ? '×' : '';
+    el.setAttribute('aria-label', cellLabel(x, y, { fill: f }));
+  }
+  function patSetCell(x, y, target) {
+    const i = y * builtW + x;
+    const cur = patCells ? patCells[i] : 4;
+    if (cur === target) return false;
+    if (target === 2) {            /* fill: marked detours via unknown */
+      if (cur === 1) api.click(x, y, 2);
+      api.click(x, y, 0);
+    } else if (target === 1) {     /* mark */
+      api.click(x, y, 1);
+    } else {                       /* clear: filled detours via marked */
+      if (cur === 2) api.click(x, y, 1);
+      api.click(x, y, 2);
+    }
+    if (patCells) patCells[i] = target;
+    patPaintCell(x, y);
+    return true;
+  }
+  /* The sidebar pad's ■ / □: set the selected cell outright. */
+  function patPadSet(target) {
+    if (!selected) { say('Select a cell first.'); return; }
+    noteMove();
+    patSetCell(selected[0], selected[1], target);
+    const s = render();
+    if (!checkSolved(s)) announceCell(selected[0], selected[1]);
+    cells[selected[1] * builtW + selected[0]].focus();
+  }
+  boardEl.addEventListener('pointerdown', (ev) => {
+    if (curGame !== 'pattern' || !api || !session) return;
+    /* A fresh press: a previous drag's trailing click has either
+     * been delivered by now or never will be, so a suppress flag
+     * still standing is stale (the Map drag does the same). */
+    if (patSuppress) patSuppress = false;
+    if (ev.button !== 0 && ev.button !== 2) return;
+    const cellEl = ev.target.closest ? ev.target.closest('.gcell') : null;
+    if (!cellEl || !boardEl.contains(cellEl)) return;
+    if (patMode === 'pan' && ev.button === 0) return; /* pan: the tap selects, drags scroll */
+    const x = +cellEl.dataset.x, y = +cellEl.dataset.y;
+    const i = y * builtW + x;
+    selected = [x, y];
+    noteMove();
+    const target = patActionFor(patCells ? patCells[i] : 4, ev.button);
+    patSetCell(x, y, target);
+    /* No preventDefault: the press must still deliver its click
+     * (or contextmenu) afterwards — patSuppress exists to make
+     * tapCell / rightTapCell stand down for exactly that event,
+     * and touch scrolling is already off via touch-action. */
+    const r0 = cells[0].getBoundingClientRect();
+    const rX = builtW > 1 ? cells[1].getBoundingClientRect() : r0;
+    const rY = builtH > 1 ? cells[builtW].getBoundingClientRect() : r0;
+    patDrag = { target, last: [x, y], ox: r0.left, oy: r0.top,
+      px: builtW > 1 ? (rX.left - r0.left) : r0.width,
+      py: builtH > 1 ? (rY.top - r0.top) : r0.height };
+    const onMove = (e2) => {
+      if (!patDrag) return;
+      const cx = Math.floor((e2.clientX - patDrag.ox) / patDrag.px);
+      const cy = Math.floor((e2.clientY - patDrag.oy) / patDrag.py);
+      if (cx < 0 || cy < 0 || cx >= builtW || cy >= builtH) return;
+      const lx = patDrag.last[0], ly = patDrag.last[1];
+      if (cx === lx && cy === ly) return;
+      /* Walk the line from the last cell so a fast drag leaves
+       * no unpainted gaps between pointer events. */
+      const steps = Math.max(Math.abs(cx - lx), Math.abs(cy - ly));
+      for (let sIdx = 1; sIdx <= steps; sIdx++)
+        patSetCell(Math.round(lx + (cx - lx) * sIdx / steps),
+                   Math.round(ly + (cy - ly) * sIdx / steps),
+                   patDrag.target);
+      patDrag.last = [cx, cy];
+      selected = [cx, cy];
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (!patDrag) return;
+      patDrag = null;
+      /* The press that started this drag still delivers a click
+       * (and a right-drag a contextmenu): tell tapCell /
+       * rightTapCell to stand down for that one event. */
+      patSuppress = true;
+      const s = render();
+      if (!checkSolved(s) && selected) announceCell(selected[0], selected[1]);
+      if (selected && cells[selected[1] * builtW + selected[0]])
+        cells[selected[1] * builtW + selected[0]].focus();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+
   function setMapColour(colIdx) {
     if (!selected) { say('Select a region first.'); return; }
     if (!lastState || !mapRegionOf || !mapRegionColour) return;
@@ -5351,6 +5600,25 @@ else if (typeof define === 'function' && define['amd'])
     .addEventListener('click', () => setMinesMode('reveal', true));
   document.getElementById('g-mode-flag')
     .addEventListener('click', () => setMinesMode('flag', true));
+  /* Pattern's mode bar (the Android app's Fill / Mark / Erase /
+   * Pan): picks what taps and drags paint. Pan never paints —
+   * taps just select and drags scroll the board. */
+  let patMode = 'fill';
+  function setPatMode(m, announce) {
+    patMode = m;
+    for (const mm of ['fill', 'mark', 'erase', 'pan'])
+      document.getElementById('g-pmode-' + mm)
+        .setAttribute('aria-pressed', String(mm === m));
+    view.classList.toggle('pat-pan', m === 'pan');
+    if (announce) say('Pattern mode: ' +
+      (m === 'fill' ? 'Fill — taps and drags shade cells; a shaded cell clears.'
+       : m === 'mark' ? 'Mark — taps and drags cross out cells; a marked cell clears.'
+       : m === 'erase' ? 'Erase — taps and drags clear cells.'
+       : 'Pan — drags scroll instead of painting; taps just select.'));
+  }
+  for (const mm of ['fill', 'mark', 'erase', 'pan'])
+    document.getElementById('g-pmode-' + mm)
+      .addEventListener('click', () => setPatMode(mm, true));
   function togglePencil() {
     const def = DEFS[curGame];
     if (def.altMode) { setMark(!markMode, true); return; }
@@ -5383,6 +5651,15 @@ else if (typeof define === 'function' && define['amd'])
     }
     else if (def.input === 'map' && (e.key === 'l' || e.key === 'L')) {
       toggleMapNumbers(); e.preventDefault();
+    }
+    else if (def.input === 'pattern' && (e.key === 'f' || e.key === 'F')) {
+      setPatMode('fill', true); e.preventDefault();
+    }
+    else if (def.input === 'pattern' && (e.key === 'm' || e.key === 'M')) {
+      setPatMode('mark', true); e.preventDefault();
+    }
+    else if (def.input === 'pattern' && (e.key === 'e' || e.key === 'E')) {
+      setPatMode('erase', true); e.preventDefault();
     }
     else if (e.key === 'Backspace' || e.key === 'Delete') {
       if (def.input === 'digit') { clearSelected(); e.preventDefault(); }
@@ -5451,6 +5728,7 @@ else if (typeof define === 'function' && define['amd'])
     session = { game, usedSolve: false, finished: false, preset: '' };
     selected = null;
     setMinesMode('reveal', false);
+    setPatMode('fill', false);
     setPencil(false, false);
     setMark(false, false);
     if (def.altMode) pencilBtn.textContent = 'Mark: off';
@@ -5469,6 +5747,7 @@ else if (typeof define === 'function' && define['amd'])
               (def.input === 'digit' ? 'Select a cell, then type a digit.'
                : def.input === 'map' ? 'Drag a colour into a region to colour it, right-drag to stipple, or tap a cell to select its region, then choose a colour.'
                : def.input === 'mines' ? 'Reveal mode is on: tap a covered cell to reveal it, or switch to Flag mode to flag a cell.'
+               : def.input === 'pattern' ? 'Fill mode is on: tap or drag across cells to shade them; tapping a shaded cell clears it. Mark, Erase and Pan are in the mode bar under the board.'
                : 'Tap a cell to play.'));
   }
 
@@ -5489,6 +5768,7 @@ else if (typeof define === 'function' && define['amd'])
     session = { game, usedSolve: false, finished: false, preset: '' };
     selected = null;
     setMinesMode('reveal', false);
+    setPatMode('fill', false);
     setPencil(false, false);
     setMark(false, false);
     if (def.altMode) pencilBtn.textContent = 'Mark: off';
@@ -5505,6 +5785,7 @@ else if (typeof define === 'function' && define['amd'])
     say(err ? 'The engine rejected that game ID: ' + err
             : 'Loaded that ' + def.name + ' game. ' +
               (def.input === 'digit' ? 'Select a cell, then type a digit.'
+               : def.input === 'pattern' ? 'Fill mode is on: tap or drag across cells to shade them. Mark, Erase and Pan are in the mode bar under the board.'
                : 'Tap a cell to play.'));
   }
 
@@ -5538,6 +5819,7 @@ else if (typeof define === 'function' && define['amd'])
                presetName: daily.presetName, gameId: daily.gameId } };
     selected = null;
     setMinesMode('reveal', false);
+    setPatMode('fill', false);
     setPencil(false, false);
     setMark(false, false);
     if (def.altMode) pencilBtn.textContent = 'Mark: off';
@@ -5563,6 +5845,7 @@ else if (typeof define === 'function' && define['amd'])
               (def.input === 'digit' ? 'Select a cell, then type a digit.'
                : def.input === 'map' ? 'Drag a colour into a region to colour it, right-drag to stipple, or tap a cell to select its region, then choose a colour.'
                : def.input === 'mines' ? 'Reveal mode is on: tap a covered cell to reveal it, or switch to Flag mode to flag a cell.'
+               : def.input === 'pattern' ? 'Fill mode is on: tap or drag across cells to shade them; tapping a shaded cell clears it. Mark, Erase and Pan are in the mode bar under the board.'
                : 'Tap a cell to play.'));
   }
 
