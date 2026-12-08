@@ -3509,7 +3509,8 @@ else if (typeof define === 'function' && define['amd'])
         'or column, no two shaded cells touch (even diagonally), ' +
         'and the unshaded cells stay connected. Circle numbers ' +
         'you are sure stay. Tap a cell to cycle it: plain, then ' +
-        'shaded, then circled, then plain again.' },
+        'shaded, then circled, then plain again. Long-press — or ' +
+        'right-click — a cell to circle its number directly.' },
     lightup: { name: 'Light Up', sizeLabel: '7×7', input: 'lightup', altMode: 'Mark',
       desc: 'Place bulbs so every white cell is lit — a bulb ' +
         'lights its row and column until a black cell blocks ' +
@@ -3525,7 +3526,8 @@ else if (typeof define === 'function' && define['amd'])
         'each row and column: top and bottom are the column + ' +
         'and − counts, left and right are the row + and − ' +
         'counts. Tap a cell to cycle its domino: blank, +, −, ' +
-        'neutral, blank.' },
+        'neutral, blank. Long-press — or right-click — a cell to ' +
+        'cycle the blank and cannot-be-blank marks directly.' },
     filling: { name: 'Filling', sizeLabel: '13×9', input: 'digit',
       desc: 'The board is divided into regions. Every cell of ' +
         'a region holds the same number: the size of the ' +
@@ -3556,7 +3558,8 @@ else if (typeof define === 'function' && define['amd'])
         'covered cell to open it: a number says how many mines ' +
         'touch that cell, and an empty cell opens its neighbours ' +
         'too. The first cell you reveal is always safe. Switch ' +
-        'to Flag mode \u2014 or press F on a selected cell \u2014 to ' +
+        'to Flag mode \u2014 or press F on a selected cell, or ' +
+        'long-press a cell \u2014 to ' +
         'flag cells you think hide a mine. Open every safe cell ' +
         'to win; opening a mine ends the game.' }
   };
@@ -4292,8 +4295,39 @@ else if (typeof define === 'function' && define['amd'])
         if (y === 0) b.classList.add('pat-ft');
         if (y === h - 1) b.classList.add('pat-fb');
       }
-      b.addEventListener('click', () => tapCell(x, y));
-      b.addEventListener('contextmenu', (e) => { e.preventDefault(); rightTapCell(x, y); });
+      /* Long-press = the second button, as in the Android app
+       * (Magnets: place a blank; Singles: circle a number; Mines:
+       * flag; Light Up: mark). The grid games had no long-press at
+       * all, so on touch those actions were unreachable directly.
+       * lpUntil swallows the click / contextmenu the browser fires
+       * when the press is released. Pattern and Map run their own
+       * press handling, and digit games treat a second click as
+       * selection only, so they are left out. */
+      let lpTimer = null, lpUntil = 0;
+      const lpGames = { mines: 1, magnets: 1, singles: 1, lightup: 1 };
+      b.addEventListener('click', () => {
+        if (Date.now() < lpUntil) return;
+        tapCell(x, y);
+      });
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (Date.now() < lpUntil) return;
+        rightTapCell(x, y);
+      });
+      if (lpGames[curGame]) {
+        b.addEventListener('pointerdown', () => {
+          if (lpTimer) clearTimeout(lpTimer);
+          lpTimer = setTimeout(() => {
+            lpTimer = null;
+            lpUntil = Date.now() + 900;
+            rightTapCell(x, y);
+          }, 550);
+        });
+        for (const t of ['pointerup', 'pointerleave', 'pointercancel'])
+          b.addEventListener(t, () => {
+            if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+          });
+      }
       boardEl.appendChild(b);
       cells.push(b);
     }
@@ -5991,10 +6025,10 @@ else if (typeof define === 'function' && define['amd'])
     guess: { name: 'Guess', input: 'canvas', desc: 'Mastermind: work out the hidden row of coloured pegs. Tap colours from the palette (or type 1 to 6) to fill a guess; black pegs are right colour and place, white pegs right colour only.' },
     inertia: { name: 'Inertia', input: 'tap', desc: 'Slide the ball by tapping a neighbouring square to set its direction. It rolls until it hits a wall. Collect every gem; the mines end the game.' },
     loopy: { name: 'Loopy', input: 'lattice-edges', desc: 'Draw one single loop along the grid lines so every numbered square has exactly that many loop edges. Tap an edge to draw a line, and tap it again to clear it. Right-click — or long-press — an edge to mark a cross where no line can go, and again to clear the cross.' },
-    mosaic: { name: 'Mosaic', input: 'tap', alt: 'Mark', desc: 'Fill squares so each numbered square ends up with exactly that many filled squares in its 3 by 3 neighbourhood. Tap to fill; use Mark mode to note known-empty squares.' },
-    net: { name: 'Net', input: 'tap', alt: 'Turn back', desc: 'Rotate the pipe squares until every pipe connects into one network powered from the centre. Tap to rotate clockwise; Turn back mode rotates the other way.' },
+    mosaic: { name: 'Mosaic', input: 'tap', alt: 'Mark', desc: 'Fill squares so each numbered square ends up with exactly that many filled squares in its 3 by 3 neighbourhood. Tap to fill, or drag across squares to fill a run at once. Mark mode paints the known-empty mark instead — and a long-press-and-drag paints marks too.' },
+    net: { name: 'Net', input: 'tap', alt: 'Turn back', desc: 'Rotate the pipe squares until every pipe connects into one network powered from the centre. Tap to rotate anti-clockwise; Turn back mode (or a right-click) rotates clockwise. Long-press a square to lock it so it cannot be turned or jumbled; long-press again to unlock it.' },
     netslide: { name: 'Netslide', input: 'tap', extra: 'netslide', desc: 'Slide whole rows and columns with the arrows around the edge until every pipe connects into one powered network.' },
-    palisade: { name: 'Palisade', input: 'tap', desc: 'Divide the board into regions of the given size, each holding exactly one clue number. Tap near an edge of a square to place or remove a wall there.' },
+    palisade: { name: 'Palisade', input: 'tap', desc: 'Divide the board into regions of the given size, each holding exactly one clue number. Tap an edge point — or near an edge of a square — to place or remove a wall there. Right-click or long-press an edge to mark a cross where no wall goes.' },
     pearl: { name: 'Pearl', input: 'path', desc: 'Draw one loop through every pearl: the loop goes straight through white pearls but must turn in one of the squares beside them, and turns on black pearls but must go straight beside them. Drag to draw the loop.' },
     pegs: { name: 'Pegs', input: 'drag2', desc: 'Peg solitaire: drag a peg over a neighbouring peg into an empty hole to remove the one jumped. Finish with as few pegs as you can — one is perfect.' },
     range: { name: 'Range', input: 'tap', alt: 'Mark', desc: 'Shade squares so every numbered square can see exactly that many white squares in its row and column combined. Tap to shade; Mark mode notes known-white squares.' },
@@ -6314,8 +6348,12 @@ else if (typeof define === 'function' && define['amd'])
   function cellCtx(s, g, cx, cy) {
     var c = cellCentre(g, cx, cy), hx = g.px / 2, hy = g.py / 2;
     var ctx = { text: null, fillName: '', circles: [], polys: [], lines: 0, rectsHere: [] };
+    /* Signpost prints its numbers in the cell corner, outside the
+     * usual centre radius — widen the search for that game only,
+     * or its given and placed numbers never reach the cell labels. */
+    var tr = session.engine === 'signpost' ? 1.05 : 0.75;
     s.texts.forEach(function (t) {
-      if (Math.abs(t.x - c[0]) <= hx * 0.75 && Math.abs(t.y - c[1]) <= hy * 0.75) ctx.text = t.t;
+      if (Math.abs(t.x - c[0]) <= hx * tr && Math.abs(t.y - c[1]) <= hy * tr) ctx.text = t.t;
     });
     var bestQ = -1;
     s.rects.forEach(function (r) {
@@ -6341,7 +6379,7 @@ else if (typeof define === 'function' && define['amd'])
       case 'fifteen': case 'sixteen': case 'twiddle':
         return ctx.text ? 'Tile ' + ctx.text + ', ' + pos : 'Empty space, ' + pos;
       case 'signpost': return ctx.text ? 'Number ' + ctx.text + ', ' + pos : 'Square, ' + pos;
-      case 'loopy': case 'palisade': case 'range': case 'mosaic':
+      case 'loopy': case 'palisade':
         if (ctx.text) return 'Clue ' + ctx.text + ', ' + pos;
         break;
       case 'blackbox':
@@ -6357,10 +6395,12 @@ else if (typeof define === 'function' && define['amd'])
         }
         return 'Empty square, ' + pos;
       case 'mosaic':
+        if (ctx.text) return 'Clue ' + ctx.text + ', ' + pos;
         if (fillName === 'Black') return 'Filled, ' + pos;
         if (ctx.circles.length || ctx.polys.length) return 'Marked empty, ' + pos;
         return 'Empty, ' + pos;
       case 'range':
+        if (ctx.text) return 'Clue ' + ctx.text + ', ' + pos;
         if (fillName === 'Black') return 'Shaded, ' + pos;
         return 'White square, ' + pos;
       case 'unruly': return (fillName ? fillName + ' square' : 'Empty square') + ', ' + pos;
@@ -6549,6 +6589,11 @@ else if (typeof define === 'function' && define['amd'])
       }
     }
     board.innerHTML = html;
+    if (session.engine === 'mosaic') {
+      /* Drag-painting (below) needs the pointer moves, not a
+       * scroll gesture, on touch. */
+      board.querySelectorAll('.xcell').forEach(function (btn) { btn.style.touchAction = 'none'; });
+    }
     board.querySelectorAll('.xcell').forEach(function (btn) {
       btn.addEventListener('click', onCellClick);
       btn.addEventListener('contextmenu', onCellRightClick);
@@ -6556,12 +6601,30 @@ else if (typeof define === 'function' && define['amd'])
       btn.addEventListener('focus', function () { session.focusIdx = +btn.getAttribute('data-ci'); });
       addLongPress(btn, function (ev) {
         if (!session || session.completed) return;
-        if (session.def.input !== 'tap' && session.engine !== 'dominosa') return;
+        if (session.def.input !== 'tap' && session.engine !== 'dominosa' &&
+            session.engine !== 'pearl' && session.engine !== 'signpost') return;
         var r = $('x-boardwrap').getBoundingClientRect(), s2 = session.state;
         if (!r.width || !s2) return;
-        longPressSecondButton(ev,
-          Math.round((ev.clientX - r.left) / r.width * s2.w),
-          Math.round((ev.clientY - r.top) / r.height * s2.h));
+        var px = Math.round((ev.clientX - r.left) / r.width * s2.w),
+            py = Math.round((ev.clientY - r.top) / r.height * s2.h);
+        if (session.engine === 'signpost') {
+          /* Long-press is Signpost's second button: with a square
+           * already chosen it links backwards to this square (the
+           * engine's right-button drag); with none chosen it makes
+           * the choice, so a second long-press completes the link. */
+          session.suppressUntil = Date.now() + 900;
+          signpostSecond(+btn.getAttribute('data-cx'), +btn.getAttribute('data-cy'));
+          return;
+        }
+        if (session.engine === 'net') {
+          /* Net's second action is not the right button (clockwise)
+           * but the middle button: lock / unlock the tile, as the
+           * Android app's long-press does. */
+          session.suppressUntil = Date.now() + 900;
+          doMove(function () { api.clickPx(px, py, 2); });
+          return;
+        }
+        longPressSecondButton(ev, px, py);
       });
     });
   }
@@ -6572,7 +6635,13 @@ else if (typeof define === 'function' && define['amd'])
         '%" data-px="' + Math.round(px) + '" data-py="' + Math.round(py) + '" aria-label="' + esc(label) + '"></button>';
     }
     var i, j;
-    if (def.input === 'lattice-edges') {
+    if (def.input === 'lattice-edges' || session.engine === 'palisade') {
+      /* Palisade shares Loopy's edge targets: its walls live on
+       * cell edges, so a whole-cell button can only send the cell
+       * centre — equidistant from all four edges, where the engine
+       * can place nothing. The dots send the exact edge point, and
+       * their right-click / long-press sends the second button
+       * (the no-wall cross), like Loopy's. */
       for (j = 0; j < g.rows; j++) for (i = 0; i < g.cols; i++) {
         var x0 = g.ox + i * g.px, y0 = g.oy + j * g.py;
         dot((x0 + g.px / 2) / s.w, y0 / s.h, 'Top edge of row ' + (j + 1) + ' column ' + (i + 1), x0 + g.px / 2, y0);
@@ -6675,10 +6744,31 @@ else if (typeof define === 'function' && define['amd'])
       }
     }
   }
+  /* Signpost's second-button link: the manual's right-button drag
+   * from a square to its predecessor. With no square chosen yet,
+   * the second button makes the choice (so right-click /
+   * long-press tap-tap pairs work); with one chosen, it completes
+   * the backward link to this square. */
+  function signpostSecond(cx, cy) {
+    if (!session || session.completed) return;
+    var g = session.geom;
+    if (!session.sel) {
+      session.sel = [cx, cy];
+      render(true);
+      say('Signpost: first square chosen — right-click or long-press the square that should come before it.');
+      var nb0 = $('x-board').querySelector('[data-ci="' + (cy * g.cols + cx) + '"]');
+      if (nb0) nb0.focus();
+      return;
+    }
+    var a = session.sel, ccA = cellCentre(g, a[0], a[1]), ccB = cellCentre(g, cx, cy);
+    session.sel = null;
+    doMove(function () { api.dragPx(Math.round(ccA[0]), Math.round(ccA[1]), Math.round(ccB[0]), Math.round(ccB[1]), 1); });
+  }
   /* Desktop right-click: the engine's second button, as on the
    * reference site (Loopy cross, Net turn back, Slant's other
-   * diagonal, and so on). Pair / path games have no second button —
-   * a right-click there just drops the pending selection. */
+   * diagonal, and so on). Signpost links backwards and Pearl marks
+   * a cross with it; other pair / path games have no second
+   * button — a right-click there just drops the pending selection. */
   function onCellRightClick(ev) {
     ev.preventDefault();
     if (!session || session.completed) return;
@@ -6690,6 +6780,14 @@ else if (typeof define === 'function' && define['amd'])
     if (session.engine === 'dominosa') {
       /* Right-click on a boundary marks a divider (the engine's
        * second button at the pressed point, near the edge). */
+      doMove(function () { api.clickPx(px[0], px[1], 1); });
+    } else if (session.engine === 'signpost') {
+      signpostSecond(cx, cy);
+    } else if (session.engine === 'pearl') {
+      /* Pearl's second button at the pressed point: a cross on the
+       * edge nearest the press, marking where the loop must not
+       * go — the Android app's long-press action, here on both
+       * right-click and long-press. */
       doMove(function () { api.clickPx(px[0], px[1], 1); });
     } else if (def.input === 'tap' || def.input === 'undead') {
       doMove(function () { api.clickPx(px[0], px[1], 1); });
@@ -6751,10 +6849,28 @@ else if (typeof define === 'function' && define['amd'])
       var r = wrap.getBoundingClientRect(), s = session.state;
       return [Math.round((ev.clientX - r.left) / r.width * s.w), Math.round((ev.clientY - r.top) / r.height * s.h)];
     }
+    function mosaicPaint(cell, btn) {
+      /* Raw engine clicks during the drag: a full render per cell
+       * would rebuild the board buttons mid-gesture and can end
+       * the pointer sequence. The single render lands on release
+       * (the pointerup mosaic branch). */
+      var cc = cellCentre(session.geom, cell[0], cell[1]);
+      api.clickPx(Math.round(cc[0]), Math.round(cc[1]), btn);
+    }
     wrap.addEventListener('pointerdown', function (ev) {
       if (!session || session.completed) return;
       var def = session.def;
-      if (def.input === 'path' || def.input === 'drag2') {
+      if (session.engine === 'mosaic') {
+        /* Mosaic drag-painting: the manual colours multiple cells
+         * in one held drag, and the Android app paints its pencil
+         * marks the same way (long-press, then drag). The starting
+         * cell is painted when the drag first moves — a plain tap
+         * keeps going through the normal click, so it is never
+         * painted twice. Mark mode (or a long-press that already
+         * fired) paints with the second button. */
+        var pm = toPx(ev), cellm = cellAt(session.geom, pm[0], pm[1]);
+        if (cellm) drag = { pts: [cellCentre(session.geom, cellm[0], cellm[1])], cells: [cellm], moved: false, kind: 'mosaic', btn: (ev.button === 2 || session.altOn) ? 1 : 0, applied: false };
+      } else if (def.input === 'path' || def.input === 'drag2') {
         var p = toPx(ev), cell = cellAt(session.geom, p[0], p[1]);
         if (cell) drag = { pts: [cellCentre(session.geom, cell[0], cell[1])], cells: [cell], moved: false };
       } else if (def.input === 'canvas' && session.engine === 'untangle') {
@@ -6785,6 +6901,20 @@ else if (typeof define === 'function' && define['amd'])
         drag.cells.push(cell);
         drag.pts.push(cellCentre(session.geom, cell[0], cell[1]));
         drag.moved = true;
+        if (drag.kind === 'mosaic') {
+          if (!drag.applied) {
+            drag.applied = true;
+            if (session.suppressUntil && Date.now() < session.suppressUntil) {
+              /* The long-press already painted the start cell with
+               * the second button: keep painting marks, and do not
+               * paint that cell a second time. */
+              drag.btn = 1;
+            } else {
+              mosaicPaint(drag.cells[0], drag.btn);
+            }
+          }
+          mosaicPaint(cell, drag.btn);
+        }
       }
     });
     wrap.addEventListener('pointerup', function (ev) {
@@ -6807,6 +6937,13 @@ else if (typeof define === 'function' && define['amd'])
            * rolls the cube onto it. */
           doMove(function () { api.clickPx(Math.round(cb[0]), Math.round(cb[1]), 0); });
         }
+        return;
+      }
+      if (d.kind === 'mosaic') {
+        /* Painted cell by cell on the move; land the one render. */
+        startTimerIfNeeded();
+        render(true);
+        pzEmit(false);
         return;
       }
       var str = d.pts.map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).join(';');
