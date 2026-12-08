@@ -3482,14 +3482,20 @@ else if (typeof define === 'function' && define['amd'])
         'contains each height once. The numbers around the edge ' +
         'say how many towers are visible from that side — taller ' +
         'towers hide shorter ones behind them. Click a cell, ' +
-        'type 1–5 — or tap a cell and use the number pad.',
+        'type 1–5 — or tap a cell and use the number pad. Turn ' +
+        'on Pencil (or tap the selected cell again) to enter ' +
+        'pencil-mark candidates instead; pressing M fills in ' +
+        'every candidate at once.',
       digitFont: s => Math.floor(s.tilesize / 2),
       givenColour: 1, userColour: 2, errorColour: 4, pencilColour: 5 },
     unequal: { name: 'Unequal', sizeLabel: '4×4', input: 'digit', enginePencil: true,
       desc: 'Fill the grid so every row and column contains 1–4 ' +
         'once, obeying the inequality signs between cells: the ' +
         'point of each sign aims at the smaller number. Click a ' +
-        'cell, type 1–4 — or tap a cell and use the number pad.',
+        'cell, type 1–4 — or tap a cell and use the number pad. ' +
+        'Turn on Pencil (or tap the selected cell again) to ' +
+        'enter pencil-mark candidates instead; pressing M ' +
+        'fills in every candidate at once.',
       digitFont: s => Math.floor(3 * s.tilesize / 4),
       givenColour: 2, userColour: 3, errorColour: 4, pencilColour: 5 },
     pattern: { name: 'Pattern', sizeLabel: '15×15', input: 'pattern',
@@ -5741,6 +5747,14 @@ else if (typeof define === 'function' && define['amd'])
       const maxD = curGame === 'filling' ? fillingMax : w;
       if (d >= 1 && d <= maxD) { sendDigit(d); e.preventDefault(); }
     }
+    else if ((e.key === 'm' || e.key === 'M') && def.enginePencil) {
+      /* The latin games' own M: fill every empty cell with a
+       * full set of pencil marks (the Towers manual's §31.1
+       * feature, shared by Unequal and Keen). */
+      noteMove(); api.key(77);
+      afterMove('Filled every empty cell with pencil marks.');
+      e.preventDefault();
+    }
     else if (def.input === 'map' && e.key >= '1' && e.key <= '4') {
       setMapColour(+e.key - 1); e.preventDefault();
     }
@@ -6035,12 +6049,12 @@ else if (typeof define === 'function' && define['amd'])
     rect: { name: 'Rectangles', input: 'path', desc: 'Divide the board into rectangles, each holding exactly one number equal to its area. Drag from a number to size its rectangle.' },
     samegame: { name: 'Same Game', input: 'tap', desc: 'Tap a group of two or more matching squares to select it, tap again to remove it. Bigger groups score far more. Clear as much of the board as you can.' },
     signpost: { name: 'Signpost', input: 'pair', desc: 'Chain the squares in order: each arrow points toward the next number in the chain. Tap a square, then the square its arrow should lead to.' },
-    sixteen: { name: 'Sixteen', input: 'tap', desc: 'Slide a whole row or column of tiles toward the gap until the numbers run in order. Tap any tile in the row or column you want to shift.' },
-    slant: { name: 'Slant', input: 'tap', desc: 'Fill every square with a diagonal so no loop is formed and each numbered point touches exactly that many diagonals. Tap a square — which side of the square you tap picks the diagonal.' },
-    tents: { name: 'Tents', input: 'tap', desc: 'Place a tent beside each tree (one per tree, never touching another tent, even diagonally) so the row and column counts match. Tap a square to cycle tent, grass, empty.' },
-    tracks: { name: 'Train Tracks', input: 'tap', desc: 'Lay one continuous track from one edge clue to the other so the row and column counts of track squares match. Tap a square to lay track toward the side you tap; drag also works.' },
-    twiddle: { name: 'Twiddle', input: 'tap', desc: 'Rotate groups of four tiles to put the numbers back in order. Tap near a corner where four tiles meet to spin that group.' },
-    undead: { name: 'Undead', input: 'undead', desc: 'Work out which monster hides in each square from the counts seen along the mirror paths. Tap a square to select it, then tap Ghost, Vampire or Zombie (or press 1, 2 or 3).' },
+    sixteen: { name: 'Sixteen', input: 'tap', desc: 'Shift a whole row or column around the board: tap an arrow at the edge to move that row or column one step in the arrow\u2019s direction — the tile that leaves one end comes back in at the other. Long-press (or right-click) an arrow to shift the opposite way. Get the numbers running in order, left to right, top to bottom.' },
+    slant: { name: 'Slant', input: 'tap', desc: 'Fill every square with a diagonal so no loop is formed and each numbered point touches exactly that many diagonal ends. Tap a square to cycle it from blank to ╲ to ╱ and back to blank; a long-press (or right-click) cycles it the other way. The ╲ and ╱ pad buttons cycle the selected square the same way when Cursor input is on.' },
+    tents: { name: 'Tents', input: 'tap', desc: 'Place one tent beside every tree. Tap a blank square to place a tent; tap the tent again to clear it. Long-press (or right-click) a square to mark it green as grass that holds no tent, and long-press again to clear the mark. Tents never touch each other, not even diagonally, and the numbers outside the grid say how many tents each row and column holds.' },
+    tracks: { name: 'Train Tracks', input: 'tap', desc: 'Lay one continuous track from A to B so the row and column numbers of track squares match. Tap near an edge of a square to lay track through that edge, or drag along the route; tap in the middle of a square to mark that it must contain track (tap again to unmark it). The pad\u2019s ┼ button marks the selected square the same way, and ✕ marks it as holding no track.' },
+    twiddle: { name: 'Twiddle', input: 'tap', desc: 'Tap where four tiles meet to rotate that 2×2 group anticlockwise; long-press (or right-click) at the same spot rotates it clockwise. Put the numbers back in order, left to right, top to bottom.' },
+    undead: { name: 'Undead', input: 'undead', desc: 'Work out which monster hides in each square from the counts seen along the mirror paths. Tap a square to select it, then tap Ghost, Vampire or Zombie (or press 1, 2 or 3). Long-press (or right-click) a square first to make the next monster you enter there a pencil mark instead; the M button fills every empty square with a full set of pencil marks.' },
     unruly: { name: 'Unruly', input: 'tap', alt: 'Reverse', desc: 'Fill the grid with two colours: each row and column has equal numbers of each, no three of a colour together, and no two rows or columns alike. Tap to cycle colours; Reverse mode cycles backwards.' },
     untangle: { name: 'Untangle', input: 'canvas', desc: 'Drag the dots until no connecting lines cross each other.' }
   };
@@ -6388,11 +6402,24 @@ else if (typeof define === 'function' && define['amd'])
         if (ctx.circles.length) return 'Ball marked, ' + pos;
         return 'Inside square, ' + pos;
       case 'tents':
-        for (var i = 0; i < ctx.polys.length; i++) {
-          var nm = colourName(cols[ctx.polys[i].f]);
-          if (nm === 'Green') return 'Tree, ' + pos;
-          if (nm === 'Orange' || nm === 'Brown' || nm === 'Red') return 'Tent, ' + pos;
+        /* The tree canopy is drawn as green circles/polys on a
+         * pale-green square, the tent as an orange triangle, and
+         * a grass mark as the pale-green fill alone — test the
+         * green channel directly as well as by palette name, or
+         * trees announce as empty squares. */
+        var greenish = function (ci) {
+          var c = cols[ci]; if (!c) return false;
+          return colourName(c) === 'Green' || (c[1] > c[0] + 20 && c[1] > c[2] + 20);
+        };
+        for (var ti = 0; ti < ctx.polys.length; ti++) {
+          if (greenish(ctx.polys[ti].f)) return 'Tree, ' + pos;
+          var tnm = colourName(cols[ctx.polys[ti].f]);
+          if (tnm === 'Orange' || tnm === 'Brown' || tnm === 'Red') return 'Tent, ' + pos;
         }
+        for (var tj = 0; tj < ctx.circles.length; tj++) {
+          if (greenish(ctx.circles[tj].f)) return 'Tree, ' + pos;
+        }
+        if (ctx.fillIdx != null && greenish(ctx.fillIdx)) return 'Grass (marked as no tent), ' + pos;
         return 'Empty square, ' + pos;
       case 'mosaic':
         if (ctx.text) return 'Clue ' + ctx.text + ', ' + pos;
@@ -6426,7 +6453,12 @@ else if (typeof define === 'function' && define['amd'])
         return 'Square, ' + pos;
       case 'net': case 'netslide': return 'Pipe square, ' + pos;
       case 'cube': return (ctx.text ? 'Face ' + ctx.text : 'Face') + ', ' + pos;
-      case 'undead': return (ctx.polys.length ? 'Monster placed, ' : 'Square, ') + pos;
+      case 'undead':
+        if (!ctx.polys.length) return 'Square, ' + pos;
+        /* A placed monster fills most of its square; pencil
+         * marks are the same glyphs drawn small. */
+        var ubig = ctx.polys.some(function (p) { var bb = polyBBox(p); return bb.w > g.px * 0.55 || bb.h > g.py * 0.55; });
+        return (ubig ? 'Monster placed, ' : 'Pencil marks, ') + pos;
     }
     if (ctx.text) return ctx.text + ', ' + pos;
     return 'Square, ' + pos;
@@ -6589,9 +6621,9 @@ else if (typeof define === 'function' && define['amd'])
       }
     }
     board.innerHTML = html;
-    if (session.engine === 'mosaic') {
-      /* Drag-painting (below) needs the pointer moves, not a
-       * scroll gesture, on touch. */
+    if (session.engine === 'mosaic' || session.engine === 'tracks') {
+      /* Drag-painting / track-laying (below) needs the pointer
+       * moves, not a scroll gesture, on touch. */
       board.querySelectorAll('.xcell').forEach(function (btn) { btn.style.touchAction = 'none'; });
     }
     board.querySelectorAll('.xcell').forEach(function (btn) {
@@ -6602,7 +6634,8 @@ else if (typeof define === 'function' && define['amd'])
       addLongPress(btn, function (ev) {
         if (!session || session.completed) return;
         if (session.def.input !== 'tap' && session.engine !== 'dominosa' &&
-            session.engine !== 'pearl' && session.engine !== 'signpost') return;
+            session.engine !== 'pearl' && session.engine !== 'signpost' &&
+            session.engine !== 'undead') return;
         var r = $('x-boardwrap').getBoundingClientRect(), s2 = session.state;
         if (!r.width || !s2) return;
         var px = Math.round((ev.clientX - r.left) / r.width * s2.w),
@@ -6622,6 +6655,18 @@ else if (typeof define === 'function' && define['amd'])
            * Android app's long-press does. */
           session.suppressUntil = Date.now() + 900;
           doMove(function () { api.clickPx(px, py, 2); });
+          return;
+        }
+        if (session.engine === 'undead') {
+          /* Undead's second button arms pencil entry on the
+           * square (manual §37.1): the engine highlight turns
+           * into a pencil highlight, so the next monster key or
+           * monster button press enters a pencil mark there
+           * instead of a full monster. */
+          longPressSecondButton(ev, px, py);
+          say('Pencil entry armed on row ' + (+btn.getAttribute('data-cy') + 1) +
+              ' column ' + (+btn.getAttribute('data-cx') + 1) +
+              ' — the next monster you pick for this square becomes a pencil mark.');
           return;
         }
         longPressSecondButton(ev, px, py);
@@ -6668,6 +6713,24 @@ else if (typeof define === 'function' && define['amd'])
         var cyp = g.oy + (j + 0.5) * g.py;
         dot((g.ox / 2) / s.w, cyp / s.h, 'Slide row ' + (j + 1) + ' left', g.ox / 2, cyp);
         dot((s.w - (s.w - (g.ox + g.cols * g.px)) / 2) / s.w, cyp / s.h, 'Slide row ' + (j + 1) + ' right', s.w - (s.w - (g.ox + g.cols * g.px)) / 2, cyp);
+      }
+    } else if (session.engine === 'sixteen') {
+      /* Sixteen's only move is its edge arrows, which the engine
+       * draws in the margins around the tiles — outside the cell
+       * grid the buttons cover, so without targets here the game
+       * is unplayable by tap. Dots on the drawn arrows send the
+       * engine click at the arrow itself; their long-press /
+       * right-click sends the second button, which the manual
+       * defines as shifting the opposite way. */
+      for (i = 0; i < g.cols; i++) {
+        var sxp = g.ox + (i + 0.5) * g.px;
+        dot(sxp / s.w, (g.oy / 2) / s.h, 'Shift column ' + (i + 1) + ' up', sxp, g.oy / 2);
+        dot(sxp / s.w, (s.h - (s.h - (g.oy + g.rows * g.py)) / 2) / s.h, 'Shift column ' + (i + 1) + ' down', sxp, s.h - (s.h - (g.oy + g.rows * g.py)) / 2);
+      }
+      for (j = 0; j < g.rows; j++) {
+        var syp = g.oy + (j + 0.5) * g.py;
+        dot((g.ox / 2) / s.w, syp / s.h, 'Shift row ' + (j + 1) + ' left', g.ox / 2, syp);
+        dot((s.w - (s.w - (g.ox + g.cols * g.px)) / 2) / s.w, syp / s.h, 'Shift row ' + (j + 1) + ' right', s.w - (s.w - (g.ox + g.cols * g.px)) / 2, syp);
       }
     }
     ov.innerHTML = html;
@@ -6790,6 +6853,9 @@ else if (typeof define === 'function' && define['amd'])
        * right-click and long-press. */
       doMove(function () { api.clickPx(px[0], px[1], 1); });
     } else if (def.input === 'tap' || def.input === 'undead') {
+      /* For Undead this arms pencil entry on the square (the
+       * engine's right button), matching the long-press path in
+       * buildGrid. */
       doMove(function () { api.clickPx(px[0], px[1], 1); });
     } else if (session.sel) {
       session.sel = null;
@@ -6870,6 +6936,13 @@ else if (typeof define === 'function' && define['amd'])
          * fired) paints with the second button. */
         var pm = toPx(ev), cellm = cellAt(session.geom, pm[0], pm[1]);
         if (cellm) drag = { pts: [cellCentre(session.geom, cellm[0], cellm[1])], cells: [cellm], moved: false, kind: 'mosaic', btn: (ev.button === 2 || session.altOn) ? 1 : 0, applied: false };
+      } else if (session.engine === 'tracks') {
+        /* Tracks: dragging from a square draws the "must contain
+         * track" indicator along the route (the manual's drag);
+         * it resolves on release as one engine drag, like
+         * Galaxies' line. A plain tap still goes through the
+         * normal click, so edge taps are unaffected. */
+        drag = { pts: [toPx(ev)], raw: true, moved: false, kind: 'tracks' };
       } else if (def.input === 'path' || def.input === 'drag2') {
         var p = toPx(ev), cell = cellAt(session.geom, p[0], p[1]);
         if (cell) drag = { pts: [cellCentre(session.geom, cell[0], cell[1])], cells: [cell], moved: false };
@@ -7102,7 +7175,8 @@ else if (typeof define === 'function' && define['amd'])
     signpost: { sw: 1 }, sixteen: { sw: 1, swOn: 1 },
     slant: { sw: 1, swOn: 1, pad: 'slant' },
     tents: { sw: 1 }, tracks: { sw: 1, pad: 'tracks' },
-    twiddle: { sw: 1 }, undead: { clearBtn: 1 },
+    twiddle: { sw: 1 },
+    undead: { clearBtn: 1, keys: [{ g: 'M', label: 'Fill all pencil marks (M key)', code: 77 }] },
     unruly: { sw: 1 }, untangle: { sw: 1 }
   };
   var xCursorMode = false, xSideBuiltFor = '';
@@ -7276,7 +7350,7 @@ else if (typeof define === 'function' && define['amd'])
         pk('╱', 'Place a slash diagonal on the selected square', function () { xPadAct(1); });
         arrows();
       } else if (cfg.pad === 'tracks') {
-        pk('┼', 'Lay track on the selected square', function () { xPadAct(0); });
+        pk('┼', 'Mark the selected square as containing track', function () { xPadAct(0); });
         pk('↑', 'Move cursor up', function () { xMove(0, -1); });
         pk('✕', 'Mark the selected square as no track', function () { xPadAct(1); });
         arrows();
